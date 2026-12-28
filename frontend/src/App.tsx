@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
-import { getHealth, sendPhoto } from './api'
+import { diagnosePhoto, getHealth, type Diagnosis } from './api'
+import { AREAS, type AreaId } from './areas'
 import { CameraCapture } from './components/CameraCapture'
+import { DiagnosisCard } from './components/DiagnosisCard'
 import { PhotoInput } from './components/PhotoInput'
 
 type Photo = { file: File; url: string }
@@ -10,6 +12,9 @@ export default function App() {
   const [photo, setPhoto] = useState<Photo | null>(null)
   const [cameraOpen, setCameraOpen] = useState(false)
   const [sending, setSending] = useState(false)
+  const [area, setArea] = useState<AreaId>('exterior')
+  const [question, setQuestion] = useState('')
+  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -23,15 +28,16 @@ export default function App() {
     setPhoto({ file, url: URL.createObjectURL(file) })
     setCameraOpen(false)
     setMessage('')
+    setDiagnosis(null)
   }
 
   async function handleSend() {
     if (!photo) return
     setSending(true)
     setMessage('')
+    setDiagnosis(null)
     try {
-      const receipt = await sendPhoto(photo.file)
-      setMessage(`Photo received (${Math.ceil(receipt.size_bytes / 1024)} KB).`)
+      setDiagnosis(await diagnosePhoto(photo.file, area, question))
     } catch (error) {
       setMessage(
         error instanceof Error && !(error instanceof TypeError)
@@ -48,6 +54,22 @@ export default function App() {
       <h1 className="text-2xl font-bold">Car Inspector</h1>
       <p className="text-lg">{status}</p>
       <p>Do not photograph license plates, VINs, faces or paperwork.</p>
+      <label className="block text-lg font-semibold">
+        Area
+        <select
+          value={area}
+          onChange={(event) => {
+            setArea(event.target.value as AreaId)
+            setDiagnosis(null)
+          }}
+          disabled={sending}
+          className="mt-1 block w-full rounded-xl border-2 border-slate-900 bg-white p-4"
+        >
+          {AREAS.map(({ id, name }) => (
+            <option key={id} value={id}>{name}</option>
+          ))}
+        </select>
+      </label>
       {cameraOpen ? (
         <CameraCapture onPhoto={handlePhoto} onClose={() => setCameraOpen(false)} />
       ) : (
@@ -64,17 +86,29 @@ export default function App() {
       {photo && (
         <>
           <img src={photo.url} alt="Your selected photo" className="w-full rounded-xl" />
+          <label className="block text-lg font-semibold">
+            Question (optional)
+            <textarea
+              value={question}
+              onChange={(event) => setQuestion(event.target.value)}
+              disabled={sending}
+              maxLength={500}
+              rows={2}
+              className="mt-1 block w-full rounded-xl border-2 border-slate-900 p-4 font-normal"
+            />
+          </label>
           <button
             type="button"
             onClick={handleSend}
             disabled={sending}
             className="w-full rounded-xl bg-blue-800 p-5 text-xl font-bold text-white disabled:opacity-50"
           >
-            {sending ? 'Sending...' : 'Send photo'}
+            {sending ? 'Checking photo...' : 'Check photo'}
           </button>
         </>
       )}
       <p role="status" className="text-lg font-semibold">{message}</p>
+      {diagnosis && <DiagnosisCard diagnosis={diagnosis} />}
     </main>
   )
 }

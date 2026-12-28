@@ -1,11 +1,25 @@
+import logging
 import os
+from pathlib import Path
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, UploadFile
+from dotenv import load_dotenv
+from fastapi import FastAPI, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.diagnosis import Diagnosis
+from app.gemini import DiagnosisUnavailable, diagnose
 from app.images import read_image
 
+load_dotenv(Path(__file__).parents[2] / ".env")
+
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
+
+logger = logging.getLogger("uvicorn.error")
+
+Area = Literal[
+    "exterior", "interior", "engine_bay", "fluids", "tires", "brakes", "underbody", "dashboard"
+]
 
 app = FastAPI(title="Car Inspector API")
 app.add_middleware(
@@ -21,7 +35,17 @@ def health() -> dict[str, str]:
     return {"message": "Backend is running"}
 
 
-@app.post("/api/photos")
-async def receive_photo(photo: UploadFile) -> dict[str, str | int]:
-    data, content_type = await read_image(photo)
-    return {"content_type": content_type, "size_bytes": len(data)}
+@app.post("/api/diagnoses")
+async def create_diagnosis(
+    photo: UploadFile,
+    area: Annotated[Area, Form()],
+    question: Annotated[str, Form(max_length=500)] = "",
+) -> Diagnosis:
+    image, image_type = await read_image(photo)
+    try:
+        return await diagnose(image, image_type, area, question.strip())
+    except DiagnosisUnavailable as error:
+        logger.warning("Diagnosis failed: %s", error)
+        raise HTTPException(
+            503, "The AI service is busy or unavailable. Try again in a moment."
+        ) from error

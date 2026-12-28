@@ -1,3 +1,5 @@
+import type { AreaId } from './areas'
+
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
 export async function getHealth(): Promise<string> {
@@ -7,16 +9,32 @@ export async function getHealth(): Promise<string> {
   return body.message
 }
 
-export type PhotoReceipt = { content_type: string; size_bytes: number }
+export type Diagnosis = {
+  identified: string
+  confidence: 'low' | 'medium' | 'high'
+  urgency: 'green' | 'yellow' | 'red' | 'unknown'
+  score: number | null
+  explanation: string
+  cost_low_usd: number | null
+  cost_high_usd: number | null
+  next_step: string
+  structural_or_flood: boolean
+}
 
-export async function sendPhoto(photo: File): Promise<PhotoReceipt> {
+export async function diagnosePhoto(
+  photo: File,
+  area: AreaId,
+  question: string,
+): Promise<Diagnosis> {
   const form = new FormData()
   form.append('photo', photo)
-  const response = await fetch(`${API_URL}/api/photos`, { method: 'POST', body: form })
+  form.append('area', area)
+  form.append('question', question)
+  const response = await fetch(`${API_URL}/api/diagnoses`, { method: 'POST', body: form })
   if (!response.ok) {
     const body = await response.json().catch(() => null)
     const detail: unknown = body?.detail
-    throw new Error(typeof detail === 'string' ? detail : 'The photo could not be sent.')
+    throw new Error(typeof detail === 'string' ? detail : 'The photo could not be checked.')
   }
   return response.json()
 }
