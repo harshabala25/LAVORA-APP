@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { diagnosePhoto, getHealth } from './api'
+import { diagnosePhoto, getHealth, type Diagnosis } from './api'
 import { AREAS, type AreaId } from './areas'
 import { CameraCapture } from './components/CameraCapture'
+import { DiagnosisCard } from './components/DiagnosisCard'
 import { PhotoInput } from './components/PhotoInput'
 
 type Photo = { file: File; url: string }
@@ -13,6 +14,7 @@ export default function App() {
   const [sending, setSending] = useState(false)
   const [area, setArea] = useState<AreaId>('exterior')
   const [question, setQuestion] = useState('')
+  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null)
   const [message, setMessage] = useState('')
 
   useEffect(() => {
@@ -26,15 +28,16 @@ export default function App() {
     setPhoto({ file, url: URL.createObjectURL(file) })
     setCameraOpen(false)
     setMessage('')
+    setDiagnosis(null)
   }
 
   async function handleSend() {
     if (!photo) return
     setSending(true)
     setMessage('')
+    setDiagnosis(null)
     try {
-      const diagnosis = await diagnosePhoto(photo.file, area, question)
-      setMessage(diagnosis.explanation)
+      setDiagnosis(await diagnosePhoto(photo.file, area, question))
     } catch (error) {
       setMessage(
         error instanceof Error && !(error instanceof TypeError)
@@ -55,7 +58,10 @@ export default function App() {
         Area
         <select
           value={area}
-          onChange={(event) => setArea(event.target.value as AreaId)}
+          onChange={(event) => {
+            setArea(event.target.value as AreaId)
+            setDiagnosis(null)
+          }}
           disabled={sending}
           className="mt-1 block w-full rounded-xl border-2 border-slate-900 bg-white p-4"
         >
@@ -102,6 +108,7 @@ export default function App() {
         </>
       )}
       <p role="status" className="text-lg font-semibold">{message}</p>
+      {diagnosis && <DiagnosisCard diagnosis={diagnosis} />}
     </main>
   )
 }
