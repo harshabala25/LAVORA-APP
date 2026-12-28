@@ -1,114 +1,61 @@
 import { useEffect, useState } from 'react'
-import { diagnosePhoto, getHealth, type Diagnosis } from './api'
+import { getHealth, type Diagnosis } from './api'
 import { AREAS, type AreaId } from './areas'
-import { CameraCapture } from './components/CameraCapture'
-import { DiagnosisCard } from './components/DiagnosisCard'
-import { PhotoInput } from './components/PhotoInput'
-
-type Photo = { file: File; url: string }
+import { AreaStep } from './components/AreaStep'
+import { ChecklistSummary } from './components/ChecklistSummary'
 
 export default function App() {
-  const [status, setStatus] = useState('Contacting backend...')
-  const [photo, setPhoto] = useState<Photo | null>(null)
-  const [cameraOpen, setCameraOpen] = useState(false)
-  const [sending, setSending] = useState(false)
-  const [area, setArea] = useState<AreaId>('exterior')
-  const [question, setQuestion] = useState('')
-  const [diagnosis, setDiagnosis] = useState<Diagnosis | null>(null)
-  const [message, setMessage] = useState('')
+  const [offline, setOffline] = useState(false)
+  // An index past the last area shows the summary.
+  const [index, setIndex] = useState(0)
+  const [results, setResults] = useState<Partial<Record<AreaId, Diagnosis>>>({})
 
   useEffect(() => {
-    getHealth()
-      .then(setStatus)
-      .catch(() => setStatus('Could not reach the backend. Is it running?'))
+    getHealth().catch(() => setOffline(true))
   }, [])
 
-  function handlePhoto(file: File) {
-    if (photo) URL.revokeObjectURL(photo.url)
-    setPhoto({ file, url: URL.createObjectURL(file) })
-    setCameraOpen(false)
-    setMessage('')
-    setDiagnosis(null)
+  function goTo(next: number) {
+    setIndex(next)
+    window.scrollTo(0, 0)
   }
 
-  async function handleSend() {
-    if (!photo) return
-    setSending(true)
-    setMessage('')
-    setDiagnosis(null)
-    try {
-      setDiagnosis(await diagnosePhoto(photo.file, area, question))
-    } catch (error) {
-      setMessage(
-        error instanceof Error && !(error instanceof TypeError)
-          ? error.message
-          : 'Could not reach the backend. Try again.',
-      )
-    } finally {
-      setSending(false)
-    }
-  }
+  const area = AREAS.at(index)
+  const scanned = Object.keys(results).length
 
   return (
     <main className="mx-auto max-w-md space-y-4 p-4">
       <h1 className="text-2xl font-bold">Car Inspector</h1>
-      <p className="text-lg">{status}</p>
+      {offline && (
+        <p role="alert" className="text-lg font-semibold text-red-800">
+          Could not reach the backend. Is it running?
+        </p>
+      )}
       <p>Do not photograph license plates, VINs, faces or paperwork.</p>
-      <label className="block text-lg font-semibold">
-        Area
-        <select
-          value={area}
-          onChange={(event) => {
-            setArea(event.target.value as AreaId)
-            setDiagnosis(null)
-          }}
-          disabled={sending}
-          className="mt-1 block w-full rounded-xl border-2 border-slate-900 bg-white p-4"
-        >
-          {AREAS.map(({ id, name }) => (
-            <option key={id} value={id}>{name}</option>
-          ))}
-        </select>
-      </label>
-      {cameraOpen ? (
-        <CameraCapture onPhoto={handlePhoto} onClose={() => setCameraOpen(false)} />
+      <progress
+        value={scanned}
+        max={AREAS.length}
+        aria-label="Areas scanned"
+        className="h-3 w-full accent-blue-800"
+      />
+      <p className="text-lg">
+        {area && `Area ${index + 1} of ${AREAS.length}. `}
+        {scanned} scanned.
+      </p>
+      <h2 className="text-xl font-bold">{area ? area.name : 'Checklist finished'}</h2>
+      {area ? (
+        <AreaStep
+          key={area.id}
+          area={area}
+          result={results[area.id]}
+          isFirst={index === 0}
+          isLast={index === AREAS.length - 1}
+          onResult={(result) => setResults((current) => ({ ...current, [area.id]: result }))}
+          onBack={() => goTo(index - 1)}
+          onNext={() => goTo(index + 1)}
+        />
       ) : (
-        <button
-          type="button"
-          onClick={() => setCameraOpen(true)}
-          disabled={sending}
-          className="w-full rounded-xl bg-slate-900 p-5 text-xl font-bold text-white disabled:opacity-50"
-        >
-          Open camera
-        </button>
+        <ChecklistSummary results={results} onOpen={goTo} />
       )}
-      <PhotoInput onPhoto={handlePhoto} disabled={sending} />
-      {photo && (
-        <>
-          <img src={photo.url} alt="Your selected photo" className="w-full rounded-xl" />
-          <label className="block text-lg font-semibold">
-            Question (optional)
-            <textarea
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              disabled={sending}
-              maxLength={500}
-              rows={2}
-              className="mt-1 block w-full rounded-xl border-2 border-slate-900 p-4 font-normal"
-            />
-          </label>
-          <button
-            type="button"
-            onClick={handleSend}
-            disabled={sending}
-            className="w-full rounded-xl bg-blue-800 p-5 text-xl font-bold text-white disabled:opacity-50"
-          >
-            {sending ? 'Checking photo...' : 'Check photo'}
-          </button>
-        </>
-      )}
-      <p role="status" className="text-lg font-semibold">{message}</p>
-      {diagnosis && <DiagnosisCard diagnosis={diagnosis} />}
     </main>
   )
 }
