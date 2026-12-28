@@ -1,4 +1,5 @@
 import type { AreaId } from './areas'
+import type { Car } from './car'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
@@ -24,11 +25,15 @@ export type Diagnosis = {
 export async function diagnosePhoto(
   photo: File,
   area: AreaId,
+  car: Car,
   question: string,
 ): Promise<Diagnosis> {
   const form = new FormData()
   form.append('photo', photo)
   form.append('area', area)
+  form.append('year', String(car.year))
+  form.append('make', car.make)
+  form.append('model', car.model)
   form.append('question', question)
   const response = await fetch(`${API_URL}/api/diagnoses`, { method: 'POST', body: form })
   if (!response.ok) {

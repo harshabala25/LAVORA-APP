@@ -24,7 +24,7 @@ def generate(monkeypatch):
 
 
 def run():
-    return asyncio.run(gemini.diagnose(b"image", "image/jpeg", "Tires", "Is it worn?"))
+    return asyncio.run(gemini.diagnose(b"image", "image/jpeg", "tires", "2018 Honda Civic", "Is it worn?"))
 
 
 def test_invalid_model_output_becomes_unknown(generate):
