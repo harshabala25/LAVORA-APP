@@ -1,3 +1,4 @@
+import asyncio
 import json
 import os
 
@@ -8,6 +9,8 @@ from google.genai import errors, types
 from app.diagnosis import Diagnosis, parse_diagnosis
 
 DEFAULT_MODEL = "gemini-3.8-flash"
+# Longest a user waits, including retries.
+TOTAL_TIMEOUT_SECONDS = 45
 # Retry only "overloaded" errors, which fail fast. Retrying timeouts would take too long.
 HTTP_OPTIONS = types.HttpOptions(
     timeout=45_000,
@@ -50,7 +53,10 @@ async def diagnose(
 
     request = json.dumps({"area": area, "car": car, "question": question or None})
     try:
-        async with genai.Client(api_key=api_key, http_options=HTTP_OPTIONS).aio as client:
+        async with (
+            asyncio.timeout(TOTAL_TIMEOUT_SECONDS),
+            genai.Client(api_key=api_key, http_options=HTTP_OPTIONS).aio as client,
+        ):
             response = await client.models.generate_content(
                 model=os.getenv("GEMINI_MODEL") or DEFAULT_MODEL,
                 contents=[types.Part.from_bytes(data=image, mime_type=image_type), request],
@@ -60,6 +66,6 @@ async def diagnose(
                     response_json_schema=Diagnosis.model_json_schema(),
                 ),
             )
-    except (errors.APIError, httpx.HTTPError) as error:
-        raise DiagnosisUnavailable(str(error)) from error
+    except (errors.APIError, httpx.HTTPError, TimeoutError) as error:
+        raise DiagnosisUnavailable(str(error) or "Timed out") from error
     return parse_diagnosis(response.text)

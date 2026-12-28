@@ -42,6 +42,16 @@ def test_service_errors_are_reported_not_turned_into_a_result(generate, error):
         run()
 
 
+def test_total_wait_is_limited(generate, monkeypatch):
+    async def hang(**_):
+        await asyncio.sleep(5)
+
+    monkeypatch.setattr(gemini, "TOTAL_TIMEOUT_SECONDS", 0.05)
+    generate.side_effect = hang
+    with pytest.raises(gemini.DiagnosisUnavailable, match="Timed out"):
+        run()
+
+
 def test_missing_key(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     with pytest.raises(gemini.DiagnosisUnavailable):
