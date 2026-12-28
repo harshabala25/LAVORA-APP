@@ -1,18 +1,19 @@
 import { useEffect, useState } from 'react'
-import { getHealth, type Diagnosis } from './api'
-import { AREAS, type AreaId } from './areas'
+import { getHealth } from './api'
+import { AREAS } from './areas'
 import type { Car } from './car'
 import { AreaStep } from './components/AreaStep'
 import { CarForm } from './components/CarForm'
-import { ChecklistSummary } from './components/ChecklistSummary'
+import { ReportCard } from './components/ReportCard'
+import type { Results } from './verdict'
 
 export default function App() {
   const [offline, setOffline] = useState(false)
   const [car, setCar] = useState<Car | null>(null)
   const [editingCar, setEditingCar] = useState(false)
-  // An index past the last area shows the summary.
+  // An index past the last area shows the report card.
   const [index, setIndex] = useState(0)
-  const [results, setResults] = useState<Partial<Record<AreaId, Diagnosis>>>({})
+  const [results, setResults] = useState<Results>({})
 
   useEffect(() => {
     getHealth().catch(() => setOffline(true))
@@ -57,7 +58,7 @@ export default function App() {
             {area && `Area ${index + 1} of ${AREAS.length}. `}
             {scanned} scanned.
           </p>
-          <h2 className="text-xl font-bold">{area ? area.name : 'Checklist finished'}</h2>
+          <h2 className="text-xl font-bold">{area ? area.name : 'Report card'}</h2>
           {area ? (
             <>
               <p>Do not photograph license plates, VINs, faces or paperwork.</p>
@@ -77,7 +78,7 @@ export default function App() {
             </>
           ) : (
             <>
-              <ChecklistSummary results={results} onOpen={goTo} />
+              <ReportCard car={car} results={results} onOpen={goTo} />
               <button
                 type="button"
                 onClick={() => setEditingCar(true)}
