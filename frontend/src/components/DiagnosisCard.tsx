@@ -1,17 +1,11 @@
 import type { Diagnosis } from '../api'
+import { formatRange } from '../money'
 import { RATINGS, ratingText } from '../ratings'
-
-const dollars = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  maximumFractionDigits: 0,
-})
 
 function formatCost(low: number | null, high: number | null) {
   if (low === null || high === null) return 'No estimate from this photo'
   if (high === 0) return 'No repair cost visible in this photo'
-  if (low === high) return dollars.format(low)
-  return `${dollars.format(low)} to ${dollars.format(high)}`
+  return formatRange(low, high)
 }
 
 export function DiagnosisCard({ diagnosis }: { diagnosis: Diagnosis }) {

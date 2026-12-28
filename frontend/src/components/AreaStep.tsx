@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { diagnosePhoto, type Diagnosis } from '../api'
 import type { Area } from '../areas'
+import type { Car } from '../car'
 import { AreaTips } from './AreaTips'
 import { CameraCapture } from './CameraCapture'
 import { DiagnosisCard } from './DiagnosisCard'
@@ -8,6 +9,7 @@ import { PhotoInput } from './PhotoInput'
 
 type Props = {
   area: Area
+  car: Car
   result?: Diagnosis
   isFirst: boolean
   isLast: boolean
@@ -18,7 +20,16 @@ type Props = {
 
 type Photo = { file: File; url: string }
 
-export function AreaStep({ area, result, isFirst, isLast, onResult, onBack, onNext }: Props) {
+export function AreaStep({
+  area,
+  car,
+  result,
+  isFirst,
+  isLast,
+  onResult,
+  onBack,
+  onNext,
+}: Props) {
   const [photo, setPhoto] = useState<Photo | null>(null)
   const [checked, setChecked] = useState(false)
   const [cameraOpen, setCameraOpen] = useState(false)
@@ -43,7 +54,7 @@ export function AreaStep({ area, result, isFirst, isLast, onResult, onBack, onNe
     setChecked(false)
     setError('')
     try {
-      onResult(await diagnosePhoto(photo.file, area.id, question))
+      onResult(await diagnosePhoto(photo.file, area.id, car, question))
       setChecked(true)
     } catch (cause) {
       setError(

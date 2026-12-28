@@ -39,11 +39,14 @@ def health() -> dict[str, str]:
 async def create_diagnosis(
     photo: UploadFile,
     area: Annotated[Area, Form()],
+    year: Annotated[int, Form(ge=1950, le=2100)],
+    make: Annotated[str, Form(min_length=1, max_length=50)],
+    model: Annotated[str, Form(min_length=1, max_length=50)],
     question: Annotated[str, Form(max_length=500)] = "",
 ) -> Diagnosis:
     image, image_type = await read_image(photo)
     try:
-        return await diagnose(image, image_type, area, question.strip())
+        return await diagnose(image, image_type, area, f"{year} {make} {model}", question.strip())
     except DiagnosisUnavailable as error:
         logger.warning("Diagnosis failed: %s", error)
         raise HTTPException(

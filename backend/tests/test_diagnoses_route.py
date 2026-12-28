@@ -23,7 +23,7 @@ def send(data: bytes, **fields):
     return client.post(
         "/api/diagnoses",
         files={"photo": ("photo", data, "image/jpeg")},
-        data={"area": "tires"} | fields,
+        data={"area": "tires", "year": 2018, "make": "Honda", "model": "Civic"} | fields,
     )
 
 
@@ -39,7 +39,9 @@ def test_accepts_supported_images(diagnose, data, expected):
     response = send(data, question=" Is it worn? ")
     assert response.status_code == 200
     assert response.json()["urgency"] == "unknown"
-    diagnose.assert_awaited_once_with(data, expected, "tires", "Is it worn?")
+    diagnose.assert_awaited_once_with(
+        data, expected, "tires", "2018 Honda Civic", "Is it worn?"
+    )
 
 
 @pytest.mark.parametrize("data", [b"", b"not an image", b"RIFF\x00\x00\x00\x00WAVE"])
@@ -53,7 +55,7 @@ def test_size_limit():
     assert send(at_limit + b"\0").status_code == 413
 
 
-@pytest.mark.parametrize("fields", [{"area": "roof"}, {"question": "x" * 501}])
+@pytest.mark.parametrize("fields", [{"area": "roof"}, {"question": "x" * 501}, {"year": 1800}, {"make": ""}])
 def test_rejects_invalid_fields(diagnose, fields):
     assert send(JPEG, **fields).status_code == 422
     diagnose.assert_not_awaited()
