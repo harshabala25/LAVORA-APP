@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { diagnosePhoto, getHealth, type Diagnosis } from './api'
 import { AREAS, type AreaId } from './areas'
+import { AreaTips } from './components/AreaTips'
 import { CameraCapture } from './components/CameraCapture'
 import { DiagnosisCard } from './components/DiagnosisCard'
 import { PhotoInput } from './components/PhotoInput'
@@ -70,6 +71,7 @@ export default function App() {
           ))}
         </select>
       </label>
+      <AreaTips area={AREAS.find(({ id }) => id === area)!} />
       {cameraOpen ? (
         <CameraCapture onPhoto={handlePhoto} onClose={() => setCameraOpen(false)} />
       ) : (
