@@ -1,7 +1,9 @@
 import os
 
-from fastapi import FastAPI
+from fastapi import FastAPI, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
+
+from app.images import read_image
 
 FRONTEND_ORIGIN = os.getenv("FRONTEND_ORIGIN", "http://localhost:5173")
 
@@ -17,3 +19,9 @@ app.add_middleware(
 @app.get("/api/health")
 def health() -> dict[str, str]:
     return {"message": "Backend is running"}
+
+
+@app.post("/api/photos")
+async def receive_photo(photo: UploadFile) -> dict[str, str | int]:
+    data, content_type = await read_image(photo)
+    return {"content_type": content_type, "size_bytes": len(data)}
