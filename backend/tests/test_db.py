@@ -1,3 +1,5 @@
+import psycopg
+
 from app.db import SCHEMA
 
 
@@ -24,3 +26,13 @@ def test_schema_can_run_again_without_losing_data(pool):
         )
         connection.execute(SCHEMA)
         assert connection.execute("select count(*) as n from cars").fetchone()["n"] == 1
+
+
+def test_recovers_after_the_database_drops_connections(pool):
+    with psycopg.connect(pool.conninfo, autocommit=True) as admin:
+        admin.execute(
+            "select pg_terminate_backend(pid) from pg_stat_activity"
+            " where datname = current_database() and pid <> pg_backend_pid()"
+        )
+    with pool.connection() as connection:
+        assert connection.execute("select 1 as ok").fetchone() == {"ok": 1}

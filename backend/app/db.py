@@ -15,7 +15,15 @@ def open_pool(url: str | None = None) -> Iterator[ConnectionPool]:
     url = url or os.getenv("DATABASE_URL")
     if not url:
         raise RuntimeError("DATABASE_URL is not set. See .env.example.")
-    pool = ConnectionPool(url, min_size=1, max_size=5, open=False, kwargs={"row_factory": dict_row})
+    pool = ConnectionPool(
+        url,
+        min_size=1,
+        max_size=5,
+        open=False,
+        # Replace connections that died, for example when the database restarted.
+        check=ConnectionPool.check_connection,
+        kwargs={"row_factory": dict_row},
+    )
     try:
         try:
             pool.open(wait=True, timeout=10)
