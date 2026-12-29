@@ -1,5 +1,6 @@
 import logging
 import os
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -7,6 +8,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.db import open_pool
 from app.diagnosis import Diagnosis
 from app.gemini import DiagnosisUnavailable, diagnose
 from app.images import read_image
@@ -21,7 +23,15 @@ Area = Literal[
     "exterior", "interior", "engine_bay", "fluids", "tires", "brakes", "underbody", "dashboard"
 ]
 
-app = FastAPI(title="Car Inspector API")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    with open_pool() as pool:
+        app.state.pool = pool
+        yield
+
+
+app = FastAPI(title="Car Inspector API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_ORIGIN],
