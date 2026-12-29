@@ -5,6 +5,7 @@ import type { Car, CarInput } from './car'
 import { AreaStep } from './components/AreaStep'
 import { CarForm } from './components/CarForm'
 import { ReportCard } from './components/ReportCard'
+import { SafetyPanel } from './components/SafetyPanel'
 import type { Results } from './verdict'
 
 export default function App() {
@@ -84,6 +85,7 @@ export default function App() {
           <p className="text-lg font-semibold">
             {car.year} {car.make} {car.model}
           </p>
+          <SafetyPanel key={`${car.id} ${car.year} ${car.make} ${car.model}`} car={car} />
           <progress
             value={scanned}
             max={AREAS.length}

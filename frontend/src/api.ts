@@ -17,6 +17,23 @@ export type Diagnosis = {
   structural_or_flood: boolean
 }
 
+/** Null means the lookup failed. It never means that nothing was found. */
+export type SafetyInfo = {
+  recalls:
+    | {
+        campaign: string
+        reported: string | null
+        component: string
+        summary: string
+        consequence: string
+        remedy: string
+        do_not_drive: boolean
+        park_outside: boolean
+      }[]
+    | null
+  complaints: { total: number; top_components: { component: string; count: number }[] } | null
+}
+
 /** Every error thrown here has a message that is safe to show to the user. */
 async function request<T>(path: string, method = 'GET', body?: FormData | CarInput): Promise<T> {
   const isForm = body instanceof FormData
@@ -51,6 +68,10 @@ export function createCar(car: CarInput) {
 
 export function updateCar(id: string, car: CarInput) {
   return request<Car>(`/api/cars/${id}`, 'PUT', car)
+}
+
+export function getSafetyInfo(carId: string) {
+  return request<SafetyInfo>(`/api/cars/${carId}/safety`)
 }
 
 export function createScan(carId: string, area: AreaId, photo: File, question: string) {
