@@ -8,6 +8,9 @@ create table if not exists cars (
     created_at timestamptz not null default now()
 );
 
+-- Added after the first version, so existing databases need it too.
+alter table cars add column if not exists trim_level text not null default '';
+
 create index if not exists cars_user_id_created_at on cars (user_id, created_at desc);
 
 create table if not exists scans (

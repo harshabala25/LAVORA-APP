@@ -14,7 +14,7 @@ A mobile-first web app that guides a used-car buyer through a visual inspection 
 Do not add anything outside "In" without asking me first.
 
 ## Core flow
-1. **Add the car.** Type year, make, model and asking price (optional). Fetch recalls and complaints in the background. Never block scanning on this.
+1. **Add the car.** Enter year, make (from a list, or Other), model, trim level (optional) and asking price (optional). Fetch recalls and complaints in the background. Never block scanning on this.
 2. **Guided checklist.** Go in this order, show progress and allow skipping:
    1. Exterior: rust, dents, paint mismatch, panel gaps, glass, lights
    2. Interior: water stains, seats, wear, damp carpet
@@ -98,7 +98,7 @@ Use the latest scan per area. Check in this order; the first match wins.
 Advise a pre-purchase inspection by a mechanic with every verdict.
 
 ## Data model
-- `cars`: id, user_id, year, make, model, asking_price, created_at
+- `cars`: id, user_id, year, make, model, trim_level, asking_price, created_at
 - `scans`: id, car_id, image_path, question, area, result (jsonb), created_at
 
 The API filters every query by `user_id`. Return photos through short-lived signed URLs.

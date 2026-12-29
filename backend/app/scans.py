@@ -59,7 +59,7 @@ async def create_scan(
 ) -> Diagnosis:
     image, image_type = await read_image(photo)
     question = question.strip()
-    car_name = f"{car['year']} {car['make']} {car['model']}"
+    car_name = f"{car['year']} {car['make']} {car['model']} {car['trim_level']}".strip()
     try:
         result = await diagnose(image, image_type, area, car_name, question)
     except DiagnosisUnavailable as error:

@@ -22,6 +22,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
   const [make, setMake] = useState(car ? (knownMake ?? OTHER) : '')
   const [otherMake, setOtherMake] = useState(knownMake ? '' : (car?.make ?? ''))
   const [model, setModel] = useState(car?.model ?? '')
+  const [trimLevel, setTrimLevel] = useState(car?.trim_level ?? '')
   const [price, setPrice] = useState(car?.asking_price ? String(car.asking_price) : '')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -43,6 +44,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
         year: Number(year),
         make: make === OTHER ? otherMake.trim() : make,
         model: model.trim(),
+        trim_level: trimLevel.trim(),
         asking_price: price ? Number(price) : null,
       })
     } catch (cause) {
@@ -112,6 +114,15 @@ export function CarForm({ car, onSave, onCancel }: Props) {
             title="Enter the model, such as Civic"
             value={model}
             onChange={(event) => setModel(event.target.value)}
+            className={fieldStyle}
+          />
+        </label>
+        <label className={labelStyle}>
+          Trim level, such as EX or Sport (optional)
+          <input
+            maxLength={50}
+            value={trimLevel}
+            onChange={(event) => setTrimLevel(event.target.value)}
             className={fieldStyle}
           />
         </label>

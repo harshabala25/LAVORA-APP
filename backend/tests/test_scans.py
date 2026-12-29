@@ -28,7 +28,7 @@ def uploads(monkeypatch, tmp_path):
 def send(client):
     owner = {"X-Browser-Id": str(uuid4())}
     car = client.post(
-        "/api/cars", json={"year": 2018, "make": "Honda", "model": "Civic"}, headers=owner
+        "/api/cars", json={"year": 2018, "make": "Honda", "model": "Civic", "trim_level": "EX"}, headers=owner
     ).json()
 
     def send(data: bytes, headers=owner, **fields):
@@ -83,7 +83,7 @@ def test_saves_the_scan_and_its_photo(
     response = send(data, question=" Is it worn? ")
     assert response.status_code == 201
     diagnose.assert_awaited_once_with(
-        data, image_type, "tires", "2018 Honda Civic", "Is it worn?"
+        data, image_type, "tires", "2018 Honda Civic EX", "Is it worn?"
     )
     [scan] = saved_scans(pool)
     assert (scan["area"], scan["question"]) == ("tires", "Is it worn?")

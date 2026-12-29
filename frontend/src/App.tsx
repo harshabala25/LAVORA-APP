@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createCar, errorMessage, loadInspection, updateCar } from './api'
 import { AREAS } from './areas'
-import type { Car, CarInput } from './car'
+import { carName, type Car, type CarInput } from './car'
 import { ActionBar } from './components/ActionBar'
 import { AreaStep } from './components/AreaStep'
 import { primaryButton } from './components/buttonStyles'
@@ -113,7 +113,7 @@ export default function App() {
       <header className="space-y-2 px-4 pt-4 pb-2">
         <p className="flex items-baseline justify-between gap-4">
           <span className="line-clamp-2 min-w-0 font-semibold wrap-anywhere">
-            {car.year} {car.make} {car.model}
+            {carName(car)}
           </span>
           <span className="shrink-0 text-sm text-muted tabular-nums">
             {area ? `Area ${index + 1} of ${AREAS.length}` : `${scanned} of ${AREAS.length} scanned`}

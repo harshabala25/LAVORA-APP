@@ -9,7 +9,7 @@ from app.diagnosis import Diagnosis
 
 router = APIRouter(prefix="/api/cars")
 
-CAR_COLUMNS = "id, year, make, model, asking_price"
+CAR_COLUMNS = "id, year, make, model, trim_level, asking_price"
 
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=50)]
 
@@ -18,6 +18,7 @@ class CarInput(BaseModel):
     year: int = Field(ge=1950, le=2100)
     make: Name
     model: Name
+    trim_level: Annotated[str, StringConstraints(strip_whitespace=True, max_length=50)] = ""
     asking_price: int | None = Field(default=None, ge=1, le=10_000_000)
 
 
@@ -61,9 +62,9 @@ OwnedCar = Annotated[dict[str, Any], Depends(get_owned_car)]
 def create_car(car: CarInput, user_id: UserId, pool: Pool) -> Car:
     with pool.connection() as connection:
         return connection.execute(
-            "insert into cars (user_id, year, make, model, asking_price)"
-            f" values (%s, %s, %s, %s, %s) returning {CAR_COLUMNS}",
-            (user_id, car.year, car.make, car.model, car.asking_price),
+            "insert into cars (user_id, year, make, model, trim_level, asking_price)"
+            f" values (%s, %s, %s, %s, %s, %s) returning {CAR_COLUMNS}",
+            (user_id, car.year, car.make, car.model, car.trim_level, car.asking_price),
         ).fetchone()
 
 
@@ -90,7 +91,15 @@ def get_latest_inspection(user_id: UserId, pool: Pool) -> Inspection | None:
 def update_car(car: CarInput, owned: OwnedCar, user_id: UserId, pool: Pool) -> Car:
     with pool.connection() as connection:
         return connection.execute(
-            "update cars set year = %s, make = %s, model = %s, asking_price = %s"
+            "update cars set year = %s, make = %s, model = %s, trim_level = %s, asking_price = %s"
             f" where id = %s and user_id = %s returning {CAR_COLUMNS}",
-            (car.year, car.make, car.model, car.asking_price, owned["id"], user_id),
+            (
+                car.year,
+                car.make,
+                car.model,
+                car.trim_level,
+                car.asking_price,
+                owned["id"],
+                user_id,
+            ),
         ).fetchone()
