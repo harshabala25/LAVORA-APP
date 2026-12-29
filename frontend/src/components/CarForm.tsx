@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { errorMessage } from '../api'
+import { useEffect, useState, type FormEvent } from 'react'
+import { errorMessage, getModels } from '../api'
 import { AREAS } from '../areas'
 import { MAKES, MAX_PRICE, MAX_YEAR, MIN_YEAR, type Car, type CarInput } from '../car'
 import { primaryButton, secondaryButton } from './buttonStyles'
@@ -8,6 +8,7 @@ import { CarDiagram } from './CarDiagram'
 type Props = { car: Car | null; onSave: (car: CarInput) => Promise<void>; onCancel?: () => void }
 
 const OTHER = 'other'
+const YEARS = Array.from({ length: MAX_YEAR - MIN_YEAR + 1 }, (_, index) => MAX_YEAR - index)
 const labelStyle = 'block font-semibold'
 const fieldStyle =
   'mt-2 block h-12 w-full rounded-md border border-line bg-surface px-4 font-normal tabular-nums'
@@ -23,6 +24,34 @@ export function CarForm({ car, onSave, onCancel }: Props) {
   const [make, setMake] = useState(car ? (knownMake ?? OTHER) : '')
   const [otherMake, setOtherMake] = useState(knownMake ? '' : (car?.make ?? ''))
   const [model, setModel] = useState(car?.model ?? '')
+  const [typingModel, setTypingModel] = useState(false)
+  // Null means the list could not be loaded.
+  const [loaded, setLoaded] = useState<{ key: string; models: string[] | null } | null>(null)
+
+  const listKey = year && make && make !== OTHER ? `${year} ${make}` : ''
+  const models = loaded?.key === listKey ? loaded.models : null
+  const loadingModels = listKey !== '' && loaded?.key !== listKey
+  const listedModel = models?.find((name) => name.toLowerCase() === model.toLowerCase())
+  // Without a list the model has to be typed. A saved model missing from the list stays typed.
+  const noList = make === OTHER || (listKey !== '' && !loadingModels && !models?.length)
+  const showModelInput =
+    noList ||
+    (!loadingModels &&
+      listKey !== '' &&
+      (typingModel || (!listedModel && model !== '' && model === car?.model)))
+
+  useEffect(() => {
+    if (!listKey) return
+    let stale = false
+    getModels(year, make)
+      .catch(() => null)
+      .then((list) => {
+        if (!stale) setLoaded({ key: listKey, models: list })
+      })
+    return () => {
+      stale = true
+    }
+  }, [listKey, year, make])
   const [trimLevel, setTrimLevel] = useState(car?.trim_level ?? '')
   const [price, setPrice] = useState(car?.asking_price ? String(car.asking_price) : '')
   const [saving, setSaving] = useState(false)
@@ -30,10 +59,6 @@ export function CarForm({ car, onSave, onCancel }: Props) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (Number(year) < MIN_YEAR || Number(year) > MAX_YEAR) {
-      setError(`Enter a year from ${MIN_YEAR} to ${MAX_YEAR}.`)
-      return
-    }
     if (price && (Number(price) < 1 || Number(price) > MAX_PRICE)) {
       setError('Enter an asking price from $1 to $10,000,000, or leave it empty.')
       return
@@ -44,7 +69,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
       await onSave({
         year: Number(year),
         make: make === OTHER ? otherMake.trim() : make,
-        model: model.trim(),
+        model: showModelInput ? model.trim() : (listedModel ?? ''),
         trim_level: trimLevel.trim(),
         asking_price: price ? Number(price) : null,
       })
@@ -54,25 +79,50 @@ export function CarForm({ car, onSave, onCancel }: Props) {
     }
   }
 
+  const modelInput = (
+    <input
+      required
+      maxLength={50}
+      pattern=".*\S.*"
+      title="Enter the model, such as Civic"
+      value={model}
+      onChange={(event) => {
+        setTypingModel(true)
+        setModel(event.target.value)
+      }}
+      className={fieldStyle}
+    />
+  )
+
   const form = (
     <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-6">
       <div className="grid grid-cols-6 gap-x-4 gap-y-6">
         <label className={`col-span-2 ${labelStyle}`}>
           Year
-          <input
-            inputMode="numeric"
+          <select
             required
             value={year}
-            onChange={(event) => setYear(digitsOnly(event.target.value).slice(0, 4))}
+            onChange={(event) => setYear(event.target.value)}
             className={fieldStyle}
-          />
+          >
+            <option value="" disabled>
+              Year
+            </option>
+            {YEARS.map((option) => (
+              <option key={option}>{option}</option>
+            ))}
+          </select>
         </label>
         <label className={`col-span-4 ${labelStyle}`}>
           Make
           <select
             required
             value={make}
-            onChange={(event) => setMake(event.target.value)}
+            onChange={(event) => {
+              setMake(event.target.value)
+              setModel('')
+              setTypingModel(false)
+            }}
             className={fieldStyle}
           >
             <option value="" disabled>
@@ -100,15 +150,29 @@ export function CarForm({ car, onSave, onCancel }: Props) {
         )}
         <label className={`col-span-3 ${labelStyle}`}>
           Model
-          <input
-            required
-            maxLength={50}
-            pattern=".*\S.*"
-            title="Enter the model, such as Civic"
-            value={model}
-            onChange={(event) => setModel(event.target.value)}
-            className={fieldStyle}
-          />
+          {noList ? (
+            modelInput
+          ) : (
+            <select
+              required
+              disabled={!models}
+              value={showModelInput ? OTHER : (listedModel ?? '')}
+              onChange={(event) => {
+                const typing = event.target.value === OTHER
+                setTypingModel(typing)
+                setModel(typing ? '' : event.target.value)
+              }}
+              className={`${fieldStyle} disabled:text-muted`}
+            >
+              <option value="" disabled>
+                {loadingModels ? 'Loading...' : 'Choose'}
+              </option>
+              {models?.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
+              <option value={OTHER}>Other</option>
+            </select>
+          )}
         </label>
         <label className={`col-span-3 ${labelStyle}`}>
           Trim <span className="font-normal text-muted">(optional)</span>
@@ -119,6 +183,18 @@ export function CarForm({ car, onSave, onCancel }: Props) {
             className={fieldStyle}
           />
         </label>
+        {showModelInput && !noList && (
+          <label className={`col-span-6 ${labelStyle}`}>
+            Other model
+            {modelInput}
+          </label>
+        )}
+        {noList && make !== OTHER && (
+          <p className="col-span-6 text-sm text-muted">
+            No model list for this car. Type the model exactly, such as F-150, so recalls can be
+            found.
+          </p>
+        )}
         <label className={`relative col-span-6 ${labelStyle}`}>
           Asking price <span className="font-normal text-muted">(optional)</span>
           <span aria-hidden="true" className="absolute bottom-3 left-4 font-normal text-muted">
@@ -138,7 +214,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
         </p>
       )}
       <div className={`space-y-2 ${car ? 'mt-auto' : ''}`}>
-        <button type="submit" disabled={saving} className={primaryButton}>
+        <button type="submit" disabled={saving || loadingModels} className={primaryButton}>
           {car ? 'Save' : 'Start inspection'}
         </button>
         {onCancel && (

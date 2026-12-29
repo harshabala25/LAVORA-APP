@@ -70,6 +70,10 @@ export function updateCar(id: string, car: CarInput) {
   return request<Car>(`/api/cars/${id}`, 'PUT', car)
 }
 
+export function getModels(year: string, make: string) {
+  return request<string[]>(`/api/models?${new URLSearchParams({ year, make })}`)
+}
+
 export function getSafetyInfo(carId: string) {
   return request<SafetyInfo>(`/api/cars/${carId}/safety`)
 }

@@ -14,7 +14,7 @@ A mobile-first web app that guides a used-car buyer through a visual inspection 
 Do not add anything outside "In" without asking me first.
 
 ## Core flow
-1. **Add the car.** Enter year, make (from a list, or Other), model, trim level (optional) and asking price (optional). Fetch recalls and complaints in the background. Never block scanning on this.
+1. **Add the car.** Choose year, make and model (from NHTSA's list, or Other), then trim level (optional) and asking price (optional). Fetch recalls and complaints in the background. Never block scanning on this.
 2. **Guided checklist.** Go in this order, show progress and allow skipping:
    1. Exterior: rust, dents, paint mismatch, panel gaps, glass, lights
    2. Interior: water stains, seats, wear, damp carpet
