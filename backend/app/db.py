@@ -14,7 +14,7 @@ def open_pool(url: str | None = None) -> Iterator[ConnectionPool]:
     """Connect to PostgreSQL and make sure the tables exist."""
     url = url or os.getenv("DATABASE_URL")
     if not url:
-        raise RuntimeError("DATABASE_URL is not set. See .env.example.")
+        raise RuntimeError("DATABASE_URL is not set. See the README.")
     pool = ConnectionPool(
         url,
         min_size=1,
