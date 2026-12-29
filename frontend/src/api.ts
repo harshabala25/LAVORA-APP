@@ -1,14 +1,9 @@
 import type { AreaId } from './areas'
-import type { Car } from './car'
+import { getBrowserId } from './browserId'
+import type { Car, CarInput } from './car'
+import type { Results } from './verdict'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
-
-export async function getHealth(): Promise<string> {
-  const response = await fetch(`${API_URL}/api/health`)
-  if (!response.ok) throw new Error(`Backend returned ${response.status}`)
-  const body: { message: string } = await response.json()
-  return body.message
-}
 
 export type Diagnosis = {
   identified: string
@@ -22,24 +17,50 @@ export type Diagnosis = {
   structural_or_flood: boolean
 }
 
-export async function diagnosePhoto(
-  photo: File,
-  area: AreaId,
-  car: Car,
-  question: string,
-): Promise<Diagnosis> {
+/** Every error thrown here has a message that is safe to show to the user. */
+async function request<T>(path: string, method = 'GET', body?: FormData | CarInput): Promise<T> {
+  const isForm = body instanceof FormData
+  const headers: Record<string, string> = { 'X-Browser-Id': getBrowserId() }
+  if (body && !isForm) headers['Content-Type'] = 'application/json'
+
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: isForm ? body : body && JSON.stringify(body),
+    })
+  } catch {
+    throw new Error('Could not reach the backend. Try again.')
+  }
+  if (!response.ok) {
+    const detail: unknown = (await response.json().catch(() => null))?.detail
+    throw new Error(typeof detail === 'string' ? detail : 'Something went wrong. Try again.')
+  }
+  return response.json()
+}
+
+/** The car this browser added last, with the newest result for each area. */
+export function loadInspection() {
+  return request<{ car: Car; results: Results } | null>('/api/cars/latest')
+}
+
+export function createCar(car: CarInput) {
+  return request<Car>('/api/cars', 'POST', car)
+}
+
+export function updateCar(id: string, car: CarInput) {
+  return request<Car>(`/api/cars/${id}`, 'PUT', car)
+}
+
+export function createScan(carId: string, area: AreaId, photo: File, question: string) {
   const form = new FormData()
   form.append('photo', photo)
   form.append('area', area)
-  form.append('year', String(car.year))
-  form.append('make', car.make)
-  form.append('model', car.model)
   form.append('question', question)
-  const response = await fetch(`${API_URL}/api/diagnoses`, { method: 'POST', body: form })
-  if (!response.ok) {
-    const body = await response.json().catch(() => null)
-    const detail: unknown = body?.detail
-    throw new Error(typeof detail === 'string' ? detail : 'The photo could not be checked.')
-  }
-  return response.json()
+  return request<Diagnosis>(`/api/cars/${carId}/scans`, 'POST', form)
+}
+
+export function errorMessage(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Try again.'
 }

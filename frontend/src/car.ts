@@ -1,4 +1,5 @@
-export type Car = { year: number; make: string; model: string; askingPrice: number | null }
+export type CarInput = { year: number; make: string; model: string; asking_price: number | null }
+export type Car = CarInput & { id: string }
 
 export const MIN_YEAR = 1950
 export const MAX_YEAR = new Date().getFullYear() + 1

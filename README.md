@@ -20,17 +20,50 @@ A mobile-first web app that guides a used-car buyer through a visual inspection 
 | Planned hosting | AWS Amplify, EC2, CloudFront, RDS, S3 |
 
 ## Progress
-- [ ] Skeleton
-- [ ] Photo upload and camera
-- [ ] AI diagnosis
-- [ ] Guided checklist
-- [ ] Report card and verdict
-- [ ] Saved inspections
+- [x] Skeleton
+- [x] Photo upload and camera
+- [x] AI diagnosis
+- [x] Guided checklist
+- [x] Report card and verdict
+- [x] Saved inspections
 - [ ] Recalls and complaints
 - [ ] AWS deployment
 
 ## Run locally
-Setup commands will be added once the skeleton is built. You will need Node.js, Python, Git and a Gemini API key in a `.env` file (never commit it).
+You need Node.js, Python, Git, Docker Desktop and a Gemini API key. These commands are for Windows PowerShell, starting in the project folder.
+
+**First time only**
+```powershell
+Copy-Item .env.example .env   # then put your Gemini key in .env (never commit it)
+cd backend
+python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements-dev.txt
+cd ..\frontend
+npm install
+```
+
+**Every time**, with Docker Desktop open:
+```powershell
+docker compose up -d
+```
+```powershell
+cd backend
+.venv\Scripts\python -m uvicorn app.main:app --port 8000
+```
+In a second terminal:
+```powershell
+cd frontend
+npm run dev
+```
+Open http://localhost:5173.
+
+**Tests** (the backend tests need the database running)
+```powershell
+cd backend
+.venv\Scripts\python -m pytest
+cd ..\frontend
+npm test
+```
 
 ## Limitations
 - It judges only what is visible in a photo. It cannot tell you a car is safe.

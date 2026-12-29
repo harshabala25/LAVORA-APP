@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { diagnosePhoto, type Diagnosis } from '../api'
+import { createScan, errorMessage, type Diagnosis } from '../api'
 import type { Area } from '../areas'
 import type { Car } from '../car'
 import { AreaTips } from './AreaTips'
@@ -54,14 +54,10 @@ export function AreaStep({
     setChecked(false)
     setError('')
     try {
-      onResult(await diagnosePhoto(photo.file, area.id, car, question))
+      onResult(await createScan(car.id, area.id, photo.file, question))
       setChecked(true)
     } catch (cause) {
-      setError(
-        cause instanceof Error && !(cause instanceof TypeError)
-          ? cause.message
-          : 'Could not reach the backend. Try again.',
-      )
+      setError(errorMessage(cause))
     } finally {
       setSending(false)
     }
