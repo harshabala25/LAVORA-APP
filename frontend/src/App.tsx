@@ -1,31 +1,26 @@
-import { useEffect, useState } from 'react'
-import { getHealth } from './api'
+import { useState } from 'react'
+import { createCar, updateCar } from './api'
 import { AREAS } from './areas'
-import type { Car } from './car'
+import type { Car, CarInput } from './car'
 import { AreaStep } from './components/AreaStep'
 import { CarForm } from './components/CarForm'
 import { ReportCard } from './components/ReportCard'
 import type { Results } from './verdict'
 
 export default function App() {
-  const [offline, setOffline] = useState(false)
   const [car, setCar] = useState<Car | null>(null)
   const [editingCar, setEditingCar] = useState(false)
   // An index past the last area shows the report card.
   const [index, setIndex] = useState(0)
   const [results, setResults] = useState<Results>({})
 
-  useEffect(() => {
-    getHealth().catch(() => setOffline(true))
-  }, [])
-
   function goTo(next: number) {
     setIndex(next)
     window.scrollTo(0, 0)
   }
 
-  function saveCar(saved: Car) {
-    setCar(saved)
+  async function saveCar(details: CarInput) {
+    setCar(car ? await updateCar(car.id, details) : await createCar(details))
     setEditingCar(false)
     window.scrollTo(0, 0)
   }
@@ -36,11 +31,6 @@ export default function App() {
   return (
     <main className="mx-auto max-w-md space-y-4 p-4">
       <h1 className="text-2xl font-bold">Car Inspector</h1>
-      {offline && (
-        <p role="alert" className="text-lg font-semibold text-red-800">
-          Could not reach the backend. Is it running?
-        </p>
-      )}
       {!car || editingCar ? (
         <CarForm car={car} onSave={saveCar} />
       ) : (

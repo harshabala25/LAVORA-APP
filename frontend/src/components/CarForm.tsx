@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { MAX_YEAR, MIN_YEAR, type Car } from '../car'
+import { errorMessage } from '../api'
+import { MAX_YEAR, MIN_YEAR, type Car, type CarInput } from '../car'
 
-type Props = { car: Car | null; onSave: (car: Car) => void }
+type Props = { car: Car | null; onSave: (car: CarInput) => Promise<void> }
 
 const fieldStyle = 'mt-1 block w-full rounded-xl border-2 border-slate-900 p-4 font-normal'
 
@@ -9,16 +10,25 @@ export function CarForm({ car, onSave }: Props) {
   const [year, setYear] = useState(car ? String(car.year) : '')
   const [make, setMake] = useState(car?.make ?? '')
   const [model, setModel] = useState(car?.model ?? '')
-  const [price, setPrice] = useState(car?.askingPrice ? String(car.askingPrice) : '')
+  const [price, setPrice] = useState(car?.asking_price ? String(car.asking_price) : '')
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    onSave({
-      year: Number(year),
-      make: make.trim(),
-      model: model.trim(),
-      askingPrice: price ? Number(price) : null,
-    })
+    setSaving(true)
+    setError('')
+    try {
+      await onSave({
+        year: Number(year),
+        make: make.trim(),
+        model: model.trim(),
+        asking_price: price ? Number(price) : null,
+      })
+    } catch (cause) {
+      setError(errorMessage(cause))
+      setSaving(false)
+    }
   }
 
   return (
@@ -73,9 +83,11 @@ export function CarForm({ car, onSave }: Props) {
           className={fieldStyle}
         />
       </label>
+      <p role="alert" className="text-red-800">{error}</p>
       <button
         type="submit"
-        className="w-full rounded-xl bg-blue-800 p-5 text-xl font-bold text-white"
+        disabled={saving}
+        className="w-full rounded-xl bg-blue-800 p-5 text-xl font-bold text-white disabled:opacity-50"
       >
         {car ? 'Save' : 'Start inspection'}
       </button>

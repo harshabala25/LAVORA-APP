@@ -14,7 +14,7 @@ const VERDICTS: Record<Verdict, { label: string; color: string }> = {
 }
 
 export function ReportCard({ car, results, onOpen }: Props) {
-  const { verdict, reason } = getVerdict(results, car.askingPrice)
+  const { verdict, reason } = getVerdict(results, car.asking_price)
   const { low, high, estimates } = totalCost(results)
   const unfinished = AREAS.filter(
     ({ id }) => !results[id] || results[id].urgency === 'unknown',
@@ -40,10 +40,10 @@ export function ReportCard({ car, results, onOpen }: Props) {
               {unfinished} of {AREAS.length} areas still need a clear scan.
             </p>
           )}
-          {car.askingPrice !== null && (
+          {car.asking_price !== null && (
             <div>
               <h3 className="font-bold">Asking price</h3>
-              <p>{formatRange(car.askingPrice, car.askingPrice)}</p>
+              <p>{formatRange(car.asking_price, car.asking_price)}</p>
             </div>
           )}
           <div>
