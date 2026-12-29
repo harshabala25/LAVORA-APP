@@ -2,8 +2,10 @@ import os
 
 import psycopg
 import pytest
+from fastapi.testclient import TestClient
 
 from app.db import open_pool
+from app.main import app
 
 SERVER = os.getenv("TEST_DATABASE_SERVER", "postgresql://postgres:local-dev-only@127.0.0.1:5432")
 TEST_DATABASE = "car_inspector_test"
@@ -24,3 +26,10 @@ def pool(database):
     with database.connection() as connection:
         connection.execute("truncate cars cascade")
     return database
+
+
+@pytest.fixture
+def client(pool):
+    app.state.pool = pool
+    # Not used as a context manager, so startup never opens your real database.
+    return TestClient(app)

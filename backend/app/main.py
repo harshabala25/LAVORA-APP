@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.cars import router as cars_router
 from app.db import open_pool
 from app.diagnosis import Diagnosis
 from app.gemini import DiagnosisUnavailable, diagnose
@@ -35,9 +36,10 @@ app = FastAPI(title="Car Inspector API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[FRONTEND_ORIGIN],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PUT"],
     allow_headers=["*"],
 )
+app.include_router(cars_router)
 
 
 @app.get("/api/health")
