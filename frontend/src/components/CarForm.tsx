@@ -137,6 +137,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
         </label>
       </div>
       <ActionBar
+        floating={false}
         error={error}
         primary={
           <button type="submit" disabled={saving} className={primaryButton}>
