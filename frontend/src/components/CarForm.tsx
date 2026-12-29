@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api'
-import { MAX_PRICE, MAX_YEAR, MIN_YEAR, type Car, type CarInput } from '../car'
+import { MAKES, MAX_PRICE, MAX_YEAR, MIN_YEAR, type Car, type CarInput } from '../car'
 import { ActionBar } from './ActionBar'
 import { primaryButton, secondaryButton } from './buttonStyles'
 
 type Props = { car: Car | null; onSave: (car: CarInput) => Promise<void>; onCancel?: () => void }
 
+const OTHER = 'other'
 const labelStyle = 'block font-semibold'
 const fieldStyle =
   'mt-2 block h-12 w-full rounded-md border border-line bg-surface px-4 font-normal tabular-nums'
@@ -17,7 +18,9 @@ function digitsOnly(text: string) {
 
 export function CarForm({ car, onSave, onCancel }: Props) {
   const [year, setYear] = useState(car ? String(car.year) : '')
-  const [make, setMake] = useState(car?.make ?? '')
+  const knownMake = MAKES.find((name) => name.toLowerCase() === car?.make.toLowerCase())
+  const [make, setMake] = useState(car ? (knownMake ?? OTHER) : '')
+  const [otherMake, setOtherMake] = useState(knownMake ? '' : (car?.make ?? ''))
   const [model, setModel] = useState(car?.model ?? '')
   const [price, setPrice] = useState(car?.asking_price ? String(car.asking_price) : '')
   const [saving, setSaving] = useState(false)
@@ -38,7 +41,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
     try {
       await onSave({
         year: Number(year),
-        make: make.trim(),
+        make: make === OTHER ? otherMake.trim() : make,
         model: model.trim(),
         asking_price: price ? Number(price) : null,
       })
@@ -71,16 +74,35 @@ export function CarForm({ car, onSave, onCancel }: Props) {
         </label>
         <label className={labelStyle}>
           Make
-          <input
+          <select
             required
-            maxLength={50}
-            pattern=".*\S.*"
-            title="Enter the make, such as Honda"
             value={make}
             onChange={(event) => setMake(event.target.value)}
             className={fieldStyle}
-          />
+          >
+            <option value="" disabled>
+              Choose a make
+            </option>
+            {MAKES.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+            <option value={OTHER}>Other</option>
+          </select>
         </label>
+        {make === OTHER && (
+          <label className={labelStyle}>
+            Other make
+            <input
+              required
+              maxLength={50}
+              pattern=".*\S.*"
+              title="Enter the make"
+              value={otherMake}
+              onChange={(event) => setOtherMake(event.target.value)}
+              className={fieldStyle}
+            />
+          </label>
+        )}
         <label className={labelStyle}>
           Model
           <input
