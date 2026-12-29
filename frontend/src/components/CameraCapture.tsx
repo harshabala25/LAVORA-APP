@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { ActionBar } from './ActionBar'
+import { primaryButton, secondaryButton } from './buttonStyles'
+import { PhotoInput } from './PhotoInput'
 
 type Props = { onPhoto: (photo: File) => void; onClose: () => void }
 
@@ -57,32 +60,34 @@ export function CameraCapture({ onPhoto, onClose }: Props) {
   }
 
   return (
-    <section className="space-y-3">
-      {error ? (
-        <p role="alert" className="font-semibold text-red-800">{error}</p>
-      ) : (
-        <>
+    <>
+      <div className="flex-1 p-4">
+        {!error && (
           <video
             ref={videoRef}
             autoPlay
             playsInline
             muted
             onLoadedMetadata={() => setReady(true)}
-            className="w-full rounded-xl bg-black"
+            className="max-h-[60dvh] w-full rounded-lg bg-ink"
           />
-          <button
-            type="button"
-            onClick={capture}
-            disabled={!ready}
-            className="w-full rounded-xl bg-slate-900 p-5 text-xl font-bold text-white disabled:opacity-50"
-          >
-            Take photo
-          </button>
-        </>
-      )}
-      <button type="button" onClick={onClose} className="w-full p-4 text-lg underline">
-        Close camera
-      </button>
-    </section>
+        )}
+      </div>
+      <ActionBar
+        error={error}
+        primary={
+          !error && (
+            <button type="button" onClick={capture} disabled={!ready} className={primaryButton}>
+              Take photo
+            </button>
+          )
+        }
+      >
+        <button type="button" onClick={onClose} className={secondaryButton}>
+          Close
+        </button>
+        <PhotoInput onPhoto={onPhoto} />
+      </ActionBar>
+    </>
   )
 }

@@ -14,7 +14,7 @@ A mobile-first web app that guides a used-car buyer through a visual inspection 
 Do not add anything outside "In" without asking me first.
 
 ## Core flow
-1. **Add the car.** Type year, make, model and asking price (optional). Fetch recalls and complaints in the background. Never block scanning on this.
+1. **Add the car.** Choose year and make (from a list, or Other), type the model, then trim level (optional) and asking price (optional). Fetch recalls and complaints in the background. Never block scanning on this.
 2. **Guided checklist.** Go in this order, show progress and allow skipping:
    1. Exterior: rust, dents, paint mismatch, panel gaps, glass, lights
    2. Interior: water stains, seats, wear, damp carpet
@@ -98,7 +98,7 @@ Use the latest scan per area. Check in this order; the first match wins.
 Advise a pre-purchase inspection by a mechanic with every verdict.
 
 ## Data model
-- `cars`: id, user_id, year, make, model, asking_price, created_at
+- `cars`: id, user_id, year, make, model, trim_level, asking_price, created_at
 - `scans`: id, car_id, image_path, question, area, result (jsonb), created_at
 
 The API filters every query by `user_id`. Return photos through short-lived signed URLs.
@@ -150,7 +150,13 @@ Do one step at a time. A step is done only when its check passes. Then show me h
 - [ ] NHTSA recalls and complaints, with error state
 - Check: a 2018 Honda Civic shows results or a clear error.
 
-### 8. Deploy to AWS (ask me first)
+### 8. UI Polish
+- [ ] Write a consistent Tailwind token system first (neutral zinc/slate canvas, high-contrast daylight text, single primary accent, strict 4px/8px spacing grid, `tabular-nums` for prices and scores)
+- [ ] Strip generic AI UI clutter: ban heavy drop shadows (`shadow-md`, `shadow-lg`), gradients, nested boxes-within-boxes, and decorative icons; use crisp `1px` borders and tight `rounded-md`/`rounded-lg` corners instead
+- [ ] Enforce one-handed mobile ergonomics (`max-w-md`, minimum `48px` tap targets, primary capture/next actions in the lower thumb zone)
+- Check: every screen renders cleanly at `390x844` mobile viewport with zero horizontal scroll, high daylight contrast, and no generic template clutter.
+
+### 9. Deploy to AWS (ask me first)
 - [ ] Hello-world backend on EC2 behind CloudFront, then frontend on Amplify
 - [ ] RDS, then S3, then Secrets Manager and CloudWatch, one at a time
 - [ ] Rate-limit the diagnosis route

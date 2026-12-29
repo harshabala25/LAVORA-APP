@@ -1,6 +1,6 @@
 import type { Diagnosis } from '../api'
 import { formatRange } from '../money'
-import { RATINGS, ratingText } from '../ratings'
+import { RATINGS } from '../ratings'
 
 function formatCost(low: number | null, high: number | null) {
   if (low === null || high === null) return 'No estimate from this photo'
@@ -8,32 +8,44 @@ function formatCost(low: number | null, high: number | null) {
   return formatRange(low, high)
 }
 
-export function DiagnosisCard({ diagnosis }: { diagnosis: Diagnosis }) {
+type Props = { areaName: string; diagnosis: Diagnosis }
+
+export function DiagnosisCard({ areaName, diagnosis }: Props) {
+  const { label, color } = RATINGS[diagnosis.urgency]
+
   return (
-    <section aria-label="Result" className="overflow-hidden rounded-xl border-2 border-slate-900">
-      <p className={`p-4 text-xl font-bold text-white ${RATINGS[diagnosis.urgency].color}`}>
-        {ratingText(diagnosis)}
-      </p>
-      <div className="space-y-4 p-4 text-lg">
-        <h2 className="font-bold">{diagnosis.identified}</h2>
+    <section aria-label="Result" className="space-y-6">
+      <div className={`space-y-2 px-4 py-6 text-surface ${color}`}>
+        <h1 className="font-semibold">{areaName}</h1>
+        {diagnosis.score !== null && (
+          <p className="text-2xl font-bold tabular-nums">{diagnosis.score}/10</p>
+        )}
+        <p className="text-lg font-bold">{label}</p>
+      </div>
+      <div className="space-y-2 px-4">
+        <h2 className="text-lg font-bold">{diagnosis.identified}</h2>
         <p>{diagnosis.explanation}</p>
+      </div>
+      <dl className="divide-y divide-line border-y border-line px-4">
         {diagnosis.urgency !== 'unknown' && (
-          <div>
-            <h3 className="font-bold">Repair cost</h3>
-            <p>{formatCost(diagnosis.cost_low_usd, diagnosis.cost_high_usd)}</p>
-            <p className="text-base">AI estimate. Confirm with a mechanic.</p>
+          <div className="space-y-2 py-4">
+            <dt className="text-sm text-muted">Repair cost</dt>
+            <dd className="text-lg font-bold tabular-nums">
+              {formatCost(diagnosis.cost_low_usd, diagnosis.cost_high_usd)}
+            </dd>
+            <dd className="text-sm text-muted">AI estimate. Confirm with a mechanic.</dd>
           </div>
         )}
-        <div>
-          <h3 className="font-bold">Next step</h3>
-          <p>{diagnosis.next_step}</p>
+        <div className="space-y-2 py-4">
+          <dt className="text-sm text-muted">Next step</dt>
+          <dd>{diagnosis.next_step}</dd>
         </div>
-        {diagnosis.urgency === 'green' && (
-          <p className="text-base">
-            This means nothing concerning is visible in this photo, not that the car is safe.
-          </p>
-        )}
-      </div>
+      </dl>
+      {diagnosis.urgency === 'green' && (
+        <p className="px-4 text-sm text-muted">
+          This means nothing concerning is visible in this photo, not that the car is safe.
+        </p>
+      )}
     </section>
   )
 }

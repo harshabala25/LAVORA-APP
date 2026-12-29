@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react'
 import { createScan, errorMessage, type Diagnosis } from '../api'
 import type { Area } from '../areas'
 import type { Car } from '../car'
+import { ActionBar } from './ActionBar'
 import { AreaTips } from './AreaTips'
+import { primaryButton, secondaryButton } from './buttonStyles'
 import { CameraCapture } from './CameraCapture'
 import { DiagnosisCard } from './DiagnosisCard'
 import { PhotoInput } from './PhotoInput'
@@ -56,6 +58,7 @@ export function AreaStep({
     try {
       onResult(await createScan(car.id, area.id, photo.file, question))
       setChecked(true)
+      window.scrollTo(0, 0)
     } catch (cause) {
       setError(errorMessage(cause))
     } finally {
@@ -66,68 +69,115 @@ export function AreaStep({
   // Hide a saved result while a newer photo is waiting to be checked.
   const visibleResult = !photo || checked ? result : undefined
 
+  if (cameraOpen) {
+    return <CameraCapture onPhoto={handlePhoto} onClose={() => setCameraOpen(false)} />
+  }
+
+  const retake = () => setCameraOpen(true)
+  const backButton = !isFirst && (
+    <button type="button" onClick={onBack} disabled={sending} className={secondaryButton}>
+      Back
+    </button>
+  )
+  const nextLabel = result ? (isLast ? 'Finish' : 'Next area') : 'Skip'
+
+  if (visibleResult) {
+    // An unclear photo needs a retake first, so that becomes the main action.
+    const unclear = visibleResult.urgency === 'unknown'
+    const next = (
+      <button
+        type="button"
+        onClick={onNext}
+        className={unclear ? secondaryButton : primaryButton}
+      >
+        {nextLabel}
+      </button>
+    )
+    const again = (
+      <button
+        type="button"
+        onClick={retake}
+        className={unclear ? primaryButton : secondaryButton}
+      >
+        Retake photo
+      </button>
+    )
+    return (
+      <>
+        <div className="flex-1 space-y-6 pb-6">
+          <DiagnosisCard areaName={area.name} diagnosis={visibleResult} />
+          {photo && (
+            <img
+              src={photo.url}
+              alt={`Your ${area.name} photo`}
+              className="mx-auto w-[calc(100%-2rem)] rounded-lg"
+            />
+          )}
+        </div>
+        <ActionBar primary={unclear ? again : next}>
+          {backButton}
+          {unclear ? next : again}
+        </ActionBar>
+      </>
+    )
+  }
+
   return (
     <>
-      <AreaTips area={area} />
-      {cameraOpen ? (
-        <CameraCapture onPhoto={handlePhoto} onClose={() => setCameraOpen(false)} />
-      ) : (
-        <button
-          type="button"
-          onClick={() => setCameraOpen(true)}
-          disabled={sending}
-          className="w-full rounded-xl bg-slate-900 p-5 text-xl font-bold text-white disabled:opacity-50"
-        >
-          Open camera
-        </button>
-      )}
-      <PhotoInput onPhoto={handlePhoto} disabled={sending} />
-      {photo && (
-        <>
-          <img src={photo.url} alt={`Your ${area.name} photo`} className="w-full rounded-xl" />
-          <label className="block text-lg font-semibold">
-            Question (optional)
-            <textarea
-              value={question}
-              onChange={(event) => setQuestion(event.target.value)}
-              disabled={sending}
-              maxLength={500}
-              rows={2}
-              className="mt-1 block w-full rounded-xl border-2 border-slate-900 p-4 font-normal"
+      <div className="flex-1 space-y-6 px-4 py-6">
+        <AreaTips area={area} showDiagram={!photo} />
+        {photo && (
+          <>
+            <img
+              src={photo.url}
+              alt={`Your ${area.name} photo`}
+              className="max-h-[40dvh] w-full rounded-lg object-cover"
             />
-          </label>
-          <button
-            type="button"
-            onClick={handleCheck}
-            disabled={sending}
-            className="w-full rounded-xl bg-blue-800 p-5 text-xl font-bold text-white disabled:opacity-50"
-          >
-            {sending ? 'Checking photo...' : 'Check photo'}
-          </button>
-        </>
-      )}
-      <p role="status" className="text-lg font-semibold">{error}</p>
-      {visibleResult && <DiagnosisCard diagnosis={visibleResult} />}
-      <nav aria-label="Checklist" className="flex gap-3">
-        {!isFirst && (
-          <button
-            type="button"
-            onClick={onBack}
-            disabled={sending}
-            className="flex-1 rounded-xl border-2 border-slate-900 p-4 text-lg font-bold disabled:opacity-50"
-          >
-            Back
-          </button>
+            <label className="block font-semibold">
+              Question (optional)
+              <textarea
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                disabled={sending}
+                maxLength={500}
+                rows={2}
+                className="mt-2 block w-full rounded-md border border-line bg-surface px-4 py-2 font-normal"
+              />
+            </label>
+          </>
         )}
-        <button
-          type="button"
-          onClick={onNext}
-          disabled={sending}
-          className="flex-1 rounded-xl border-2 border-slate-900 p-4 text-lg font-bold disabled:opacity-50"
-        >
-          {result ? (isLast ? 'Finish' : 'Next area') : 'Skip'}
+      </div>
+      <ActionBar
+        error={error}
+        primary={
+          photo ? (
+            <button
+              type="button"
+              onClick={handleCheck}
+              disabled={sending}
+              className={primaryButton}
+            >
+              {sending ? 'Checking photo...' : 'Check photo'}
+            </button>
+          ) : (
+            <button type="button" onClick={retake} className={primaryButton}>
+              Open camera
+            </button>
+          )
+        }
+      >
+        {backButton}
+        {photo ? (
+          <button type="button" onClick={retake} disabled={sending} className={secondaryButton}>
+            Retake
+          </button>
+        ) : (
+          <PhotoInput onPhoto={handlePhoto} />
+        )}
+        <button type="button" onClick={onNext} disabled={sending} className={secondaryButton}>
+          {nextLabel}
         </button>
-      </nav>
+      </ActionBar>
     </>
   )
 }

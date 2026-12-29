@@ -13,7 +13,7 @@ def test_tables_have_the_planned_columns(pool):
     for row in rows:
         columns.setdefault(row["table_name"], set()).add(row["column_name"])
     assert columns == {
-        "cars": {"id", "user_id", "year", "make", "model", "asking_price", "created_at"},
+        "cars": {"id", "user_id", "year", "make", "model", "trim_level", "asking_price", "created_at"},
         "scans": {"id", "car_id", "image_path", "question", "area", "result", "created_at"},
     }
 
