@@ -98,7 +98,7 @@ export default function App() {
 
   if (!car || editingCar) {
     return (
-      <main className={shell}>
+      <main>
         <CarForm
           car={car}
           onSave={saveCar}

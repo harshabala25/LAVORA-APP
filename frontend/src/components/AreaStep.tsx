@@ -125,7 +125,7 @@ export function AreaStep({
   return (
     <>
       <div className="flex-1 space-y-6 px-4 py-6">
-        <AreaTips area={area} />
+        <AreaTips area={area} showDiagram={!photo} />
         {photo && (
           <>
             <img

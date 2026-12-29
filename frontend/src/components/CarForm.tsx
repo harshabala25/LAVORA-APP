@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api'
+import { AREAS } from '../areas'
 import { MAKES, MAX_PRICE, MAX_YEAR, MIN_YEAR, type Car, type CarInput } from '../car'
-import { ActionBar } from './ActionBar'
 import { primaryButton, secondaryButton } from './buttonStyles'
+import { CarDiagram } from './CarDiagram'
 
 type Props = { car: Car | null; onSave: (car: CarInput) => Promise<void>; onCancel?: () => void }
 
@@ -53,18 +54,10 @@ export function CarForm({ car, onSave, onCancel }: Props) {
     }
   }
 
-  return (
-    <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
-      <div className="flex-1 space-y-6 px-4 py-6">
-        <div className="space-y-2">
-          <h1 className="text-xl font-bold">{car ? 'Edit car' : 'Inspect a used car'}</h1>
-          <p className="text-muted">
-            {car
-              ? 'Changing the price updates the verdict.'
-              : 'Photograph eight areas and find out whether to buy, negotiate or walk away.'}
-          </p>
-        </div>
-        <label className={labelStyle}>
+  const form = (
+    <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-6">
+      <div className="grid grid-cols-6 gap-x-4 gap-y-6">
+        <label className={`col-span-2 ${labelStyle}`}>
           Year
           <input
             inputMode="numeric"
@@ -74,7 +67,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
             className={fieldStyle}
           />
         </label>
-        <label className={labelStyle}>
+        <label className={`col-span-4 ${labelStyle}`}>
           Make
           <select
             required
@@ -83,7 +76,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
             className={fieldStyle}
           >
             <option value="" disabled>
-              Choose a make
+              Choose
             </option>
             {MAKES.map((name) => (
               <option key={name}>{name}</option>
@@ -92,7 +85,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
           </select>
         </label>
         {make === OTHER && (
-          <label className={labelStyle}>
+          <label className={`col-span-6 ${labelStyle}`}>
             Other make
             <input
               required
@@ -105,7 +98,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
             />
           </label>
         )}
-        <label className={labelStyle}>
+        <label className={`col-span-3 ${labelStyle}`}>
           Model
           <input
             required
@@ -117,8 +110,8 @@ export function CarForm({ car, onSave, onCancel }: Props) {
             className={fieldStyle}
           />
         </label>
-        <label className={labelStyle}>
-          Trim level, such as EX or Sport (optional)
+        <label className={`col-span-3 ${labelStyle}`}>
+          Trim <span className="font-normal text-muted">(optional)</span>
           <input
             maxLength={50}
             value={trimLevel}
@@ -126,31 +119,82 @@ export function CarForm({ car, onSave, onCancel }: Props) {
             className={fieldStyle}
           />
         </label>
-        <label className={labelStyle}>
-          Asking price in dollars (optional)
+        <label className={`relative col-span-6 ${labelStyle}`}>
+          Asking price <span className="font-normal text-muted">(optional)</span>
+          <span aria-hidden="true" className="absolute bottom-3 left-4 font-normal text-muted">
+            $
+          </span>
           <input
             inputMode="numeric"
             value={price}
             onChange={(event) => setPrice(digitsOnly(event.target.value).slice(0, 8))}
-            className={fieldStyle}
+            className={`${fieldStyle} pl-8`}
           />
         </label>
       </div>
-      <ActionBar
-        floating={false}
-        error={error}
-        primary={
-          <button type="submit" disabled={saving} className={primaryButton}>
-            {car ? 'Save' : 'Start inspection'}
-          </button>
-        }
-      >
+      {error && (
+        <p role="alert" className="font-semibold text-bad">
+          {error}
+        </p>
+      )}
+      <div className={`space-y-2 ${car ? 'mt-auto' : ''}`}>
+        <button type="submit" disabled={saving} className={primaryButton}>
+          {car ? 'Save' : 'Start inspection'}
+        </button>
         {onCancel && (
           <button type="button" onClick={onCancel} disabled={saving} className={secondaryButton}>
             Cancel
           </button>
         )}
-      </ActionBar>
+      </div>
     </form>
+  )
+
+  if (car) {
+    return (
+      <div className="mx-auto flex min-h-dvh max-w-md flex-col gap-6 px-4 py-6">
+        <div className="space-y-2">
+          <h1 className="text-xl font-bold">Edit car</h1>
+          <p className="text-muted">Changing the price updates the verdict.</p>
+        </div>
+        {form}
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-md px-4 pb-8 lg:max-w-5xl lg:px-8">
+      <p className="border-b border-line py-4 text-lg font-bold">LAVORA</p>
+      <div className="space-y-8 pt-6 lg:grid lg:grid-cols-2 lg:gap-x-16 lg:space-y-0 lg:pt-12">
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold">Inspect a used car</h1>
+            <p>
+              Photograph eight areas. You get a score for each, an estimated repair cost, and a
+              verdict: buy, negotiate or walk away.
+            </p>
+          </div>
+          {form}
+        </div>
+        <section aria-labelledby="areas-heading" className="space-y-4 border-t border-line pt-6 lg:border-t-0 lg:pt-0">
+          <h2 id="areas-heading" className="text-lg font-bold">
+            The eight photos
+          </h2>
+          <CarDiagram />
+          <ol className="grid grid-cols-2 gap-x-4 gap-y-2">
+            {AREAS.map(({ id, name }, index) => (
+              <li key={id} className="flex gap-2">
+                <span className="w-4 font-bold text-accent tabular-nums">{index + 1}</span>
+                {name}
+              </li>
+            ))}
+          </ol>
+          <p className="border-t border-line pt-4 text-sm text-muted">
+            Photos are checked by AI. The results are guidance only, so have a mechanic inspect the
+            car before you buy.
+          </p>
+        </section>
+      </div>
+    </div>
   )
 }

@@ -1,6 +1,7 @@
 import type { Area } from '../areas'
+import { CarDiagram } from './CarDiagram'
 
-export function AreaTips({ area }: { area: Area }) {
+export function AreaTips({ area, showDiagram }: { area: Area; showDiagram: boolean }) {
   return (
     <div className="space-y-4">
       <h1 className="text-xl font-bold">{area.name}</h1>
@@ -11,6 +12,7 @@ export function AreaTips({ area }: { area: Area }) {
       <p className="text-sm text-muted">
         Do not photograph license plates, VINs, faces or paperwork.
       </p>
+      {showDiagram && <CarDiagram current={area.id} />}
     </div>
   )
 }
