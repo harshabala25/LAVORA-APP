@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.cars import router as cars_router
 from app.db import open_pool
+from app.nhtsa import router as nhtsa_router
 from app.scans import router as scans_router
 
 load_dotenv(Path(__file__).parents[2] / ".env")
@@ -31,6 +32,7 @@ app.add_middleware(
 )
 app.include_router(cars_router)
 app.include_router(scans_router)
+app.include_router(nhtsa_router)
 
 
 @app.get("/api/health")
