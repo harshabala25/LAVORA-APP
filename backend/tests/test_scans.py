@@ -39,7 +39,29 @@ def send(client):
             headers=headers,
         )
 
+    send.owner = owner
     return send
+
+
+def test_latest_inspection_has_the_newest_result_per_area(client, send, diagnose):
+    old = unknown_diagnosis().model_copy(update={"identified": "Old"})
+    new = unknown_diagnosis().model_copy(update={"identified": "New"})
+    for result, area in [(old, "tires"), (old, "brakes"), (new, "tires")]:
+        diagnose.return_value = result
+        assert send(JPEG, area=area).status_code == 201
+
+    latest = client.get("/api/cars/latest", headers=send.owner).json()
+    assert latest["car"]["model"] == "Civic"
+    assert {area: r["identified"] for area, r in latest["results"].items()} == {
+        "tires": "New",
+        "brakes": "Old",
+    }
+
+
+def test_other_browsers_have_no_inspection(client, send):
+    send(JPEG)
+    response = client.get("/api/cars/latest", headers={"X-Browser-Id": str(uuid4())})
+    assert (response.status_code, response.json()) == (200, None)
 
 
 def saved_scans(pool):

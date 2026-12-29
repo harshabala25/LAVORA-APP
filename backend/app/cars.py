@@ -5,6 +5,8 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from psycopg_pool import ConnectionPool
 from pydantic import UUID4, BaseModel, Field, StringConstraints
 
+from app.diagnosis import Diagnosis
+
 router = APIRouter(prefix="/api/cars")
 
 CAR_COLUMNS = "id, year, make, model, asking_price"
@@ -21,6 +23,11 @@ class CarInput(BaseModel):
 
 class Car(CarInput):
     id: UUID
+
+
+class Inspection(BaseModel):
+    car: Car
+    results: dict[str, Diagnosis]
 
 
 def get_pool(request: Request) -> ConnectionPool:
@@ -58,6 +65,25 @@ def create_car(car: CarInput, user_id: UserId, pool: Pool) -> Car:
             f" values (%s, %s, %s, %s, %s) returning {CAR_COLUMNS}",
             (user_id, car.year, car.make, car.model, car.asking_price),
         ).fetchone()
+
+
+@router.get("/latest")
+def get_latest_inspection(user_id: UserId, pool: Pool) -> Inspection | None:
+    """The newest car with the newest result for each area, or null if there is none."""
+    with pool.connection() as connection:
+        car = connection.execute(
+            f"select {CAR_COLUMNS} from cars where user_id = %s"
+            " order by created_at desc limit 1",
+            (user_id,),
+        ).fetchone()
+        if car is None:
+            return None
+        scans = connection.execute(
+            "select distinct on (area) area, result from scans"
+            " where car_id = %s order by area, id desc",
+            (car["id"],),
+        ).fetchall()
+    return {"car": car, "results": {scan["area"]: scan["result"] for scan in scans}}
 
 
 @router.put("/{car_id}")

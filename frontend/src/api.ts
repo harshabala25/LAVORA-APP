@@ -1,6 +1,7 @@
 import type { AreaId } from './areas'
 import { getBrowserId } from './browserId'
 import type { Car, CarInput } from './car'
+import type { Results } from './verdict'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
 
@@ -37,6 +38,11 @@ async function request<T>(path: string, method = 'GET', body?: FormData | CarInp
     throw new Error(typeof detail === 'string' ? detail : 'Something went wrong. Try again.')
   }
   return response.json()
+}
+
+/** The car this browser added last, with the newest result for each area. */
+export function loadInspection() {
+  return request<{ car: Car; results: Results } | null>('/api/cars/latest')
 }
 
 export function createCar(car: CarInput) {
