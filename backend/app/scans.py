@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Form, HTTPException, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
@@ -12,6 +12,7 @@ from app.cars import OwnedCar, Pool
 from app.diagnosis import Diagnosis
 from app.gemini import DiagnosisUnavailable, diagnose
 from app.images import read_image
+from app.limits import scan_limiter
 
 logger = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/api/cars/{car_id}/scans")
@@ -51,6 +52,7 @@ def save_scan(
 
 @router.post("", status_code=201)
 async def create_scan(
+    request: Request,
     car: OwnedCar,
     pool: Pool,
     photo: UploadFile,
@@ -58,6 +60,8 @@ async def create_scan(
     question: Annotated[str, Form(max_length=500)] = "",
 ) -> Diagnosis:
     image, image_type = await read_image(photo)
+    # By address, because a browser ID can be replaced at will.
+    scan_limiter.check(request.client.host)
     question = question.strip()
     car_name = f"{car['year']} {car['make']} {car['model']} {car['trim_level']}".strip()
     try:
