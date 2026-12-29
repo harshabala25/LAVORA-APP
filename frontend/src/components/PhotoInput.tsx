@@ -1,8 +1,9 @@
 import type { ChangeEvent } from 'react'
+import { secondaryButton } from './buttonStyles'
 
 const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 
-type Props = { onPhoto: (photo: File) => void; disabled: boolean }
+type Props = { onPhoto: (photo: File) => void; disabled?: boolean }
 
 export function PhotoInput({ onPhoto, disabled }: Props) {
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
@@ -13,10 +14,11 @@ export function PhotoInput({ onPhoto, disabled }: Props) {
   }
 
   return (
-    <label className="block cursor-pointer rounded-xl border-2 border-slate-900 p-4 text-center text-lg font-semibold focus-within:ring-4 focus-within:ring-blue-600 has-disabled:opacity-50">
-      Upload a photo
+    <label className={`${secondaryButton} focus-within:outline-3 focus-within:outline-accent`}>
+      Upload
       <input
         type="file"
+        aria-label="Upload a photo"
         accept={ACCEPTED_TYPES.join(',')}
         disabled={disabled}
         onChange={handleChange}

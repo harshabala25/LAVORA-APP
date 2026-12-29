@@ -1,12 +1,21 @@
 import { useState, type FormEvent } from 'react'
 import { errorMessage } from '../api'
-import { MAX_YEAR, MIN_YEAR, type Car, type CarInput } from '../car'
+import { MAX_PRICE, MAX_YEAR, MIN_YEAR, type Car, type CarInput } from '../car'
+import { ActionBar } from './ActionBar'
+import { primaryButton, secondaryButton } from './buttonStyles'
 
-type Props = { car: Car | null; onSave: (car: CarInput) => Promise<void> }
+type Props = { car: Car | null; onSave: (car: CarInput) => Promise<void>; onCancel?: () => void }
 
-const fieldStyle = 'mt-1 block w-full rounded-xl border-2 border-slate-900 p-4 font-normal'
+const labelStyle = 'block font-semibold'
+const fieldStyle =
+  'mt-2 block h-12 w-full rounded-md border border-line bg-surface px-4 font-normal tabular-nums'
 
-export function CarForm({ car, onSave }: Props) {
+/** Drops minus signs, letters and commas, and anything after a decimal point. */
+function digitsOnly(text: string) {
+  return text.replace(/\..*$/, '').replace(/\D/g, '')
+}
+
+export function CarForm({ car, onSave, onCancel }: Props) {
   const [year, setYear] = useState(car ? String(car.year) : '')
   const [make, setMake] = useState(car?.make ?? '')
   const [model, setModel] = useState(car?.model ?? '')
@@ -16,6 +25,14 @@ export function CarForm({ car, onSave }: Props) {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    if (Number(year) < MIN_YEAR || Number(year) > MAX_YEAR) {
+      setError(`Enter a year from ${MIN_YEAR} to ${MAX_YEAR}.`)
+      return
+    }
+    if (price && (Number(price) < 1 || Number(price) > MAX_PRICE)) {
+      setError('Enter an asking price from $1 to $10,000,000, or leave it empty.')
+      return
+    }
     setSaving(true)
     setError('')
     try {
@@ -32,65 +49,74 @@ export function CarForm({ car, onSave }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 text-lg font-semibold">
-      <h2 className="text-xl font-bold">Car details</h2>
-      <label className="block">
-        Year
-        <input
-          type="number"
-          inputMode="numeric"
-          required
-          min={MIN_YEAR}
-          max={MAX_YEAR}
-          value={year}
-          onChange={(event) => setYear(event.target.value)}
-          className={fieldStyle}
-        />
-      </label>
-      <label className="block">
-        Make
-        <input
-          required
-          maxLength={50}
-          pattern=".*\S.*"
-          title="Enter the make, such as Honda"
-          value={make}
-          onChange={(event) => setMake(event.target.value)}
-          className={fieldStyle}
-        />
-      </label>
-      <label className="block">
-        Model
-        <input
-          required
-          maxLength={50}
-          pattern=".*\S.*"
-          title="Enter the model, such as Civic"
-          value={model}
-          onChange={(event) => setModel(event.target.value)}
-          className={fieldStyle}
-        />
-      </label>
-      <label className="block">
-        Asking price in dollars (optional)
-        <input
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={10_000_000}
-          value={price}
-          onChange={(event) => setPrice(event.target.value)}
-          className={fieldStyle}
-        />
-      </label>
-      <p role="alert" className="text-red-800">{error}</p>
-      <button
-        type="submit"
-        disabled={saving}
-        className="w-full rounded-xl bg-blue-800 p-5 text-xl font-bold text-white disabled:opacity-50"
+    <form onSubmit={handleSubmit} className="flex flex-1 flex-col">
+      <div className="flex-1 space-y-6 px-4 py-6">
+        <div className="space-y-2">
+          <h1 className="text-xl font-bold">{car ? 'Edit car' : 'Inspect a used car'}</h1>
+          <p className="text-muted">
+            {car
+              ? 'Changing the price updates the verdict.'
+              : 'Photograph eight areas and find out whether to buy, negotiate or walk away.'}
+          </p>
+        </div>
+        <label className={labelStyle}>
+          Year
+          <input
+            inputMode="numeric"
+            required
+            value={year}
+            onChange={(event) => setYear(digitsOnly(event.target.value).slice(0, 4))}
+            className={fieldStyle}
+          />
+        </label>
+        <label className={labelStyle}>
+          Make
+          <input
+            required
+            maxLength={50}
+            pattern=".*\S.*"
+            title="Enter the make, such as Honda"
+            value={make}
+            onChange={(event) => setMake(event.target.value)}
+            className={fieldStyle}
+          />
+        </label>
+        <label className={labelStyle}>
+          Model
+          <input
+            required
+            maxLength={50}
+            pattern=".*\S.*"
+            title="Enter the model, such as Civic"
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+            className={fieldStyle}
+          />
+        </label>
+        <label className={labelStyle}>
+          Asking price in dollars (optional)
+          <input
+            inputMode="numeric"
+            value={price}
+            onChange={(event) => setPrice(digitsOnly(event.target.value).slice(0, 8))}
+            className={fieldStyle}
+          />
+        </label>
+      </div>
+      <ActionBar
+        error={error}
+        primary={
+          <button type="submit" disabled={saving} className={primaryButton}>
+            {car ? 'Save' : 'Start inspection'}
+          </button>
+        }
       >
-        {car ? 'Save' : 'Start inspection'}
-      </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} disabled={saving} className={secondaryButton}>
+            Cancel
+          </button>
+        )}
+      </ActionBar>
     </form>
   )
 }

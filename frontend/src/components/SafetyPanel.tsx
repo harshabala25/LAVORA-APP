@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getSafetyInfo, type SafetyInfo } from '../api'
 import type { Car } from '../car'
+import { secondaryButton } from './buttonStyles'
 
 const FAILED: SafetyInfo = { recalls: null, complaints: null }
 
@@ -8,19 +9,6 @@ const FAILED: SafetyInfo = { recalls: null, complaints: null }
 function readable(component: string) {
   const text = component.toLowerCase().replaceAll(':', ': ')
   return text.charAt(0).toUpperCase() + text.slice(1)
-}
-
-function VinLink() {
-  return (
-    <a
-      href="https://www.nhtsa.gov/recalls"
-      target="_blank"
-      rel="noreferrer"
-      className="block py-2 font-semibold text-blue-800 underline"
-    >
-      Check this car's VIN for open recalls at nhtsa.gov
-    </a>
-  )
 }
 
 export function SafetyPanel({ car }: { car: Car }) {
@@ -49,20 +37,27 @@ export function SafetyPanel({ car }: { car: Car }) {
   else if (recalls) status = `${recalls.length} found`
 
   return (
-    <details className="rounded-xl border-2 border-slate-900 text-lg">
-      <summary className="cursor-pointer p-4 font-bold">
-        Recalls for this model: {status}
-        {urgent && (
-          <span className="mt-1 block text-red-800">Includes an urgent safety warning</span>
-        )}
+    <details className="border-y border-line bg-surface">
+      <summary className="min-h-12 cursor-pointer px-4 py-3 font-semibold">
+        Recalls for this model: <span className="tabular-nums">{status}</span>
+        {urgent && <span className="block text-bad">Includes an urgent safety warning</span>}
       </summary>
       {info && (
-        <div className="space-y-4 border-t-2 border-slate-900 p-4">
-          <p>These are for the model, not this specific car. It may already be repaired.</p>
-          <VinLink />
+        <div className="space-y-6 px-4 pt-2 pb-6">
+          <div>
+            <p>These are for the model, not this specific car. It may already be repaired.</p>
+            <a
+              href="https://www.nhtsa.gov/recalls"
+              target="_blank"
+              rel="noreferrer"
+              className="flex min-h-12 items-center font-semibold text-accent underline"
+            >
+              Check this car's VIN for open recalls
+            </a>
+          </div>
           {(!recalls || !complaints) && (
-            <div role="alert" className="space-y-3">
-              <p className="font-semibold text-red-800">
+            <div role="alert" className="space-y-4">
+              <p className="font-semibold text-bad">
                 Could not load {!recalls && 'recalls'}
                 {!recalls && !complaints && ' or '}
                 {!complaints && 'complaints'} from NHTSA. This does not mean there are none.
@@ -73,7 +68,7 @@ export function SafetyPanel({ car }: { car: Car }) {
                   setInfo(null)
                   void load()
                 }}
-                className="w-full rounded-xl border-2 border-slate-900 p-4 font-bold"
+                className={secondaryButton}
               >
                 Try again
               </button>
@@ -86,18 +81,18 @@ export function SafetyPanel({ car }: { car: Car }) {
             </p>
           )}
           {recalls && recalls.length > 0 && (
-            <ul className="space-y-4">
+            <ul className="divide-y divide-line border-y border-line">
               {recalls.map((recall) => (
-                <li key={recall.campaign} className="space-y-1 border-b border-slate-400 pb-4">
-                  <h3 className="font-bold">{readable(recall.component)}</h3>
+                <li key={recall.campaign} className="space-y-2 py-4">
+                  <h3 className="font-semibold">{readable(recall.component)}</h3>
                   {recall.do_not_drive && (
-                    <p className="font-bold text-red-800">Do not drive until repaired.</p>
+                    <p className="font-bold text-bad">Do not drive until repaired.</p>
                   )}
                   {recall.park_outside && (
-                    <p className="font-bold text-red-800">Park outside, away from buildings.</p>
+                    <p className="font-bold text-bad">Park outside, away from buildings.</p>
                   )}
                   <p>{recall.consequence || recall.summary}</p>
-                  <p className="text-base">
+                  <p className="text-sm text-muted tabular-nums">
                     Campaign {recall.campaign}
                     {recall.reported && `, reported ${recall.reported}`}
                   </p>
@@ -106,15 +101,18 @@ export function SafetyPanel({ car }: { car: Car }) {
             </ul>
           )}
           {complaints && (
-            <section>
-              <h3 className="font-bold">Owner complaints for this model: {complaints.total}</h3>
+            <section className="space-y-2">
+              <h3 className="font-semibold tabular-nums">
+                Owner complaints for this model: {complaints.total}
+              </h3>
               {complaints.total > 0 && (
                 <>
-                  <p>Most reported parts:</p>
-                  <ol className="list-decimal pl-6">
+                  <p className="text-sm text-muted">Most reported parts</p>
+                  <ol className="space-y-2">
                     {complaints.top_components.map(({ component, count }) => (
-                      <li key={component}>
-                        {readable(component)}: {count}
+                      <li key={component} className="flex justify-between gap-4">
+                        <span>{readable(component)}</span>
+                        <span className="font-semibold tabular-nums">{count}</span>
                       </li>
                     ))}
                   </ol>
