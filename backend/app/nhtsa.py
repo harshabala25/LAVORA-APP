@@ -15,6 +15,8 @@ logger = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/api/cars/{car_id}/safety")
 
 BASE_URL = "https://api.nhtsa.gov"
+# Loading certificates is slow and blocks other requests, so do it once at startup.
+SSL_CONTEXT = httpx.create_ssl_context()
 TIMEOUT_SECONDS = 15
 TOP_COMPONENTS = 5
 
@@ -119,7 +121,9 @@ async def get_safety_info(car: OwnedCar) -> SafetyInfo:
             logger.warning("NHTSA request failed: %s %r", path, error)
             return None
 
-    async with httpx.AsyncClient(base_url=BASE_URL, timeout=TIMEOUT_SECONDS) as client:
+    async with httpx.AsyncClient(
+        base_url=BASE_URL, timeout=TIMEOUT_SECONDS, verify=SSL_CONTEXT
+    ) as client:
         recalls, complaints = await asyncio.gather(
             load("/recalls/recallsByVehicle", parse_recalls),
             load("/complaints/complaintsByVehicle", parse_complaints),
