@@ -1,5 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { errorMessage, getModels } from '../api'
+import { useState, type FormEvent } from 'react'
+import { errorMessage } from '../api'
 import { AREAS } from '../areas'
 import { MAKES, MAX_PRICE, MAX_YEAR, MIN_YEAR, type Car, type CarInput } from '../car'
 import { primaryButton, secondaryButton } from './buttonStyles'
@@ -24,34 +24,6 @@ export function CarForm({ car, onSave, onCancel }: Props) {
   const [make, setMake] = useState(car ? (knownMake ?? OTHER) : '')
   const [otherMake, setOtherMake] = useState(knownMake ? '' : (car?.make ?? ''))
   const [model, setModel] = useState(car?.model ?? '')
-  const [typingModel, setTypingModel] = useState(false)
-  // Null means the list could not be loaded.
-  const [loaded, setLoaded] = useState<{ key: string; models: string[] | null } | null>(null)
-
-  const listKey = year && make && make !== OTHER ? `${year} ${make}` : ''
-  const models = loaded?.key === listKey ? loaded.models : null
-  const loadingModels = listKey !== '' && loaded?.key !== listKey
-  const listedModel = models?.find((name) => name.toLowerCase() === model.toLowerCase())
-  // Without a list the model has to be typed. A saved model missing from the list stays typed.
-  const noList = make === OTHER || (listKey !== '' && !loadingModels && !models?.length)
-  const showModelInput =
-    noList ||
-    (!loadingModels &&
-      listKey !== '' &&
-      (typingModel || (!listedModel && model !== '' && model === car?.model)))
-
-  useEffect(() => {
-    if (!listKey) return
-    let stale = false
-    getModels(year, make)
-      .catch(() => null)
-      .then((list) => {
-        if (!stale) setLoaded({ key: listKey, models: list })
-      })
-    return () => {
-      stale = true
-    }
-  }, [listKey, year, make])
   const [trimLevel, setTrimLevel] = useState(car?.trim_level ?? '')
   const [price, setPrice] = useState(car?.asking_price ? String(car.asking_price) : '')
   const [saving, setSaving] = useState(false)
@@ -69,7 +41,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
       await onSave({
         year: Number(year),
         make: make === OTHER ? otherMake.trim() : make,
-        model: showModelInput ? model.trim() : (listedModel ?? ''),
+        model: model.trim(),
         trim_level: trimLevel.trim(),
         asking_price: price ? Number(price) : null,
       })
@@ -78,21 +50,6 @@ export function CarForm({ car, onSave, onCancel }: Props) {
       setSaving(false)
     }
   }
-
-  const modelInput = (
-    <input
-      required
-      maxLength={50}
-      pattern=".*\S.*"
-      title="Enter the model, such as Civic"
-      value={model}
-      onChange={(event) => {
-        setTypingModel(true)
-        setModel(event.target.value)
-      }}
-      className={fieldStyle}
-    />
-  )
 
   const form = (
     <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-6">
@@ -118,11 +75,7 @@ export function CarForm({ car, onSave, onCancel }: Props) {
           <select
             required
             value={make}
-            onChange={(event) => {
-              setMake(event.target.value)
-              setModel('')
-              setTypingModel(false)
-            }}
+            onChange={(event) => setMake(event.target.value)}
             className={fieldStyle}
           >
             <option value="" disabled>
@@ -150,29 +103,15 @@ export function CarForm({ car, onSave, onCancel }: Props) {
         )}
         <label className={`col-span-3 ${labelStyle}`}>
           Model
-          {noList ? (
-            modelInput
-          ) : (
-            <select
-              required
-              disabled={!models}
-              value={showModelInput ? OTHER : (listedModel ?? '')}
-              onChange={(event) => {
-                const typing = event.target.value === OTHER
-                setTypingModel(typing)
-                setModel(typing ? '' : event.target.value)
-              }}
-              className={`${fieldStyle} disabled:text-muted`}
-            >
-              <option value="" disabled>
-                {loadingModels ? 'Loading...' : 'Choose'}
-              </option>
-              {models?.map((name) => (
-                <option key={name}>{name}</option>
-              ))}
-              <option value={OTHER}>Other</option>
-            </select>
-          )}
+          <input
+            required
+            maxLength={50}
+            pattern=".*\S.*"
+            title="Enter the model, such as Civic"
+            value={model}
+            onChange={(event) => setModel(event.target.value)}
+            className={fieldStyle}
+          />
         </label>
         <label className={`col-span-3 ${labelStyle}`}>
           Trim <span className="font-normal text-muted">(optional)</span>
@@ -183,18 +122,6 @@ export function CarForm({ car, onSave, onCancel }: Props) {
             className={fieldStyle}
           />
         </label>
-        {showModelInput && !noList && (
-          <label className={`col-span-6 ${labelStyle}`}>
-            Other model
-            {modelInput}
-          </label>
-        )}
-        {noList && make !== OTHER && (
-          <p className="col-span-6 text-sm text-muted">
-            No model list for this car. Type the model exactly, such as F-150, so recalls can be
-            found.
-          </p>
-        )}
         <label className={`relative col-span-6 ${labelStyle}`}>
           Asking price <span className="font-normal text-muted">(optional)</span>
           <span aria-hidden="true" className="absolute bottom-3 left-4 font-normal text-muted">
@@ -214,8 +141,8 @@ export function CarForm({ car, onSave, onCancel }: Props) {
         </p>
       )}
       <div className={`space-y-2 ${car ? 'mt-auto' : ''}`}>
-        <button type="submit" disabled={saving || loadingModels} className={primaryButton}>
-          {car ? 'Save' : 'Start inspection'}
+        <button type="submit" disabled={saving} className={primaryButton}>
+          {car ? 'Save' : 'Start Inspection'}
         </button>
         {onCancel && (
           <button type="button" onClick={onCancel} disabled={saving} className={secondaryButton}>

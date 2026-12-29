@@ -3,26 +3,22 @@ import logging
 import re
 from collections import Counter
 from datetime import date, datetime
-from typing import Annotated, Any
+from typing import Any
 
 import httpx
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter
 from pydantic import BaseModel
 
 from app.cars import OwnedCar
 
 logger = logging.getLogger("uvicorn.error")
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api/cars/{car_id}/safety")
 
 BASE_URL = "https://api.nhtsa.gov"
 # Loading certificates is slow and blocks other requests, so do it once at startup.
 SSL_CONTEXT = httpx.create_ssl_context()
 TIMEOUT_SECONDS = 15
 TOP_COMPONENTS = 5
-REQUEST_ERRORS = (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError)
-
-# Short names that are words, not abbreviations such as CR-V or TLX.
-SHORT_WORDS = {"CAB", "FIT", "ION", "RIO", "VAN", "VUE"}
 
 
 class Recall(BaseModel):
@@ -51,19 +47,6 @@ class SafetyInfo(BaseModel):
 
     recalls: list[Recall] | None
     complaints: Complaints | None
-
-
-def open_client() -> httpx.AsyncClient:
-    return httpx.AsyncClient(base_url=BASE_URL, timeout=TIMEOUT_SECONDS, verify=SSL_CONTEXT)
-
-
-def readable_model(name: str) -> str:
-    """NHTSA uses capitals. "CIVIC TYPE R" becomes "Civic Type R", and "CR-V" stays."""
-    return re.sub(
-        r"(?<![\w-])[A-Z]+(?![\w-])",
-        lambda m: m[0].capitalize() if len(m[0]) > 3 or m[0] in SHORT_WORDS else m[0],
-        name.strip(),
-    )
 
 
 def parse_date(text: str | None) -> date | None:
@@ -114,10 +97,10 @@ def parse_complaints(results: list[dict[str, Any]]) -> Complaints:
     )
 
 
-async def fetch(
-    client: httpx.AsyncClient, path: str, params: dict[str, Any]
-) -> list[dict[str, Any]]:
-    response = await client.get(path, params=params)
+async def fetch(client: httpx.AsyncClient, path: str, car: dict[str, Any]) -> list[dict[str, Any]]:
+    response = await client.get(
+        path, params={"make": car["make"], "model": car["model"], "modelYear": car["year"]}
+    )
     # NHTSA answers 400 with an empty list when it finds nothing for the car.
     if response.status_code != 400:
         response.raise_for_status()
@@ -128,49 +111,21 @@ async def fetch(
     return results
 
 
-@router.get("/cars/{car_id}/safety")
+@router.get("")
 async def get_safety_info(car: OwnedCar) -> SafetyInfo:
-    params = {"make": car["make"], "model": car["model"], "modelYear": car["year"]}
-
     async def load(path, parse):
         try:
             async with asyncio.timeout(TIMEOUT_SECONDS):
-                return parse(await fetch(client, path, params))
-        except REQUEST_ERRORS as error:
+                return parse(await fetch(client, path, car))
+        except (httpx.HTTPError, TimeoutError, ValueError, KeyError, TypeError) as error:
             logger.warning("NHTSA request failed: %s %r", path, error)
             return None
 
-    async with open_client() as client:
+    async with httpx.AsyncClient(
+        base_url=BASE_URL, timeout=TIMEOUT_SECONDS, verify=SSL_CONTEXT
+    ) as client:
         recalls, complaints = await asyncio.gather(
             load("/recalls/recallsByVehicle", parse_recalls),
             load("/complaints/complaintsByVehicle", parse_complaints),
         )
     return SafetyInfo(recalls=recalls, complaints=complaints)
-
-
-# The lists rarely change, so remember them until the server restarts.
-models_cache: dict[tuple[int, str], list[str]] = {}
-
-
-@router.get("/models")
-async def get_models(
-    year: Annotated[int, Query(ge=1950, le=2100)],
-    make: Annotated[str, Query(min_length=1, max_length=50)],
-) -> list[str]:
-    """Model names as NHTSA spells them, so recall lookups find a match."""
-    key = (year, make.lower())
-    if key not in models_cache:
-        # NHTSA returns only a few models unless a higher maximum is given.
-        params = {"modelYear": year, "make": make, "issueType": "r", "max": 1000}
-        try:
-            async with asyncio.timeout(TIMEOUT_SECONDS), open_client() as client:
-                results = await fetch(client, "/products/vehicle/models", params)
-                names = {item["model"].strip().upper() for item in results}
-        except REQUEST_ERRORS as error:
-            logger.warning("NHTSA model list failed: %r", error)
-            raise HTTPException(503, "Could not load the model list.") from error
-        models = [readable_model(name) for name in sorted(names)]
-        if not models:
-            return []
-        models_cache[key] = models
-    return models_cache[key]
