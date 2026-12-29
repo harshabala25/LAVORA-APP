@@ -27,6 +27,7 @@ A mobile-first web app that guides a used-car buyer through a visual inspection 
 - [x] Report card and verdict
 - [x] Saved inspections
 - [x] Recalls and complaints
+- [ ] UI polish
 - [ ] AWS deployment
 
 ## Run locally
