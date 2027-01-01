@@ -1,5 +1,4 @@
 import logging
-from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
 
@@ -13,11 +12,11 @@ from app.diagnosis import Diagnosis
 from app.gemini import DiagnosisUnavailable, diagnose
 from app.images import read_image
 from app.limits import scan_limiter
+from app.storage import delete_photo, save_photo
 
 logger = logging.getLogger("uvicorn.error")
 router = APIRouter(prefix="/api/cars/{car_id}/scans")
 
-UPLOAD_DIR = Path(__file__).parents[1] / "uploads"
 EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
 
 Area = Literal[
@@ -34,11 +33,9 @@ def save_scan(
     image_type: str,
     result: Diagnosis,
 ) -> None:
-    UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
     name = f"{uuid4()}{EXTENSIONS[image_type]}"
-    path = UPLOAD_DIR / name
+    save_photo(name, image, image_type)
     try:
-        path.write_bytes(image)
         with pool.connection() as connection:
             connection.execute(
                 "insert into scans (car_id, image_path, question, area, result)"
@@ -46,7 +43,11 @@ def save_scan(
                 (car_id, name, question, area, Jsonb(result.model_dump())),
             )
     except Exception:
-        path.unlink(missing_ok=True)
+        try:
+            delete_photo(name)
+        except Exception:
+            # Keep the original error. The photo stays behind.
+            logger.exception("Could not delete photo %s", name)
         raise
 
 
