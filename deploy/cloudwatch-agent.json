@@ -1,0 +1,16 @@
+{
+  "agent": { "region": "us-east-2" },
+  "logs": {
+    "logs_collected": {
+      "journald": {
+        "collect_list": [
+          {
+            "units": ["lavora-api.service"],
+            "log_group_name": "lavora-api",
+            "log_stream_name": "{instance_id}"
+          }
+        ]
+      }
+    }
+  }
+}
