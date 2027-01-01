@@ -74,6 +74,8 @@ cd ..\frontend
 npm test
 ```
 
+On the server, the CloudWatch agent uses `deploy/cloudwatch-agent.json` to send the backend's logs to CloudWatch.
+
 ## Limitations
 - It judges only what is visible in a photo. It cannot tell you a car is safe.
 - Repair costs are AI estimates.
