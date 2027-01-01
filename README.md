@@ -34,8 +34,15 @@ A mobile-first web app that guides a used-car buyer through a visual inspection 
 You need Node.js, Python, Git, Docker Desktop and a Gemini API key. These commands are for Windows PowerShell, starting in the project folder.
 
 **First time only**
+
+Create a file named `.env` in the project folder with these lines and your own Gemini key. Git ignores it, so never add it by force.
+```
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.8-flash
+DATABASE_URL=postgresql://postgres:local-dev-only@127.0.0.1:5432/car_inspector
+```
+Then install everything:
 ```powershell
-Copy-Item .env.example .env   # then put your Gemini key in .env (never commit it)
 cd backend
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements-dev.txt

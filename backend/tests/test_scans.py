@@ -7,6 +7,7 @@ from app import scans
 from app.diagnosis import unknown_diagnosis
 from app.gemini import DiagnosisUnavailable
 from app.images import MAX_IMAGE_BYTES
+from app.limits import ScanLimiter
 
 JPEG = b"\xff\xd8\xff\xe0"
 
@@ -22,6 +23,13 @@ def diagnose(monkeypatch):
 def uploads(monkeypatch, tmp_path):
     monkeypatch.setattr(scans, "UPLOAD_DIR", tmp_path)
     return tmp_path
+
+
+@pytest.fixture(autouse=True)
+def limiter(monkeypatch):
+    limiter = ScanLimiter(per_client_hour=30)
+    monkeypatch.setattr(scans, "scan_limiter", limiter)
+    return limiter
 
 
 @pytest.fixture
@@ -112,6 +120,16 @@ def test_rejects_invalid_fields(send, diagnose, fields):
 def test_another_browser_cannot_scan_my_car_or_use_ai_quota(send, diagnose):
     assert send(JPEG, headers={"X-Browser-Id": str(uuid4())}).status_code == 404
     diagnose.assert_not_awaited()
+
+
+def test_limited_requests_do_not_use_ai_quota(send, diagnose, limiter):
+    limiter.per_client_hour = 1
+    assert send(b"not an image").status_code == 415
+    assert send(JPEG).status_code == 201
+    response = send(JPEG)
+    assert response.status_code == 429
+    assert "limit of 1 photo checks" in response.json()["detail"]
+    diagnose.assert_awaited_once()
 
 
 def test_nothing_is_saved_when_the_ai_is_unavailable(send, diagnose, pool, uploads):
