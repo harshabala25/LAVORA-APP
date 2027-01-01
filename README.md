@@ -41,6 +41,7 @@ GEMINI_API_KEY=
 GEMINI_MODEL=gemini-3.8-flash
 DATABASE_URL=postgresql://postgres:local-dev-only@127.0.0.1:5432/car_inspector
 ```
+Photos are saved in `backend/uploads`. On AWS, set `S3_BUCKET` to keep them in a private S3 bucket instead.
 Then install everything:
 ```powershell
 cd backend

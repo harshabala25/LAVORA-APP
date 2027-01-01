@@ -3,7 +3,7 @@ from uuid import uuid4
 
 import pytest
 
-from app import scans
+from app import scans, storage
 from app.diagnosis import unknown_diagnosis
 from app.gemini import DiagnosisUnavailable
 from app.images import MAX_IMAGE_BYTES
@@ -21,7 +21,9 @@ def diagnose(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def uploads(monkeypatch, tmp_path):
-    monkeypatch.setattr(scans, "UPLOAD_DIR", tmp_path)
+    # Never the real bucket, even if .env names one.
+    monkeypatch.delenv("S3_BUCKET", raising=False)
+    monkeypatch.setattr(storage, "UPLOAD_DIR", tmp_path)
     return tmp_path
 
 
