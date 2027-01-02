@@ -1,6 +1,8 @@
-# Car Inspector
+# LAVORA
 
 A mobile-first web app that guides a used-car buyer through a visual inspection and helps decide whether to buy, negotiate or walk away.
+
+**Live app:** https://main.d3hcq9n3ycy7xc.amplifyapp.com/
 
 ## How it works
 1. Add the car and its asking price.
@@ -17,7 +19,8 @@ A mobile-first web app that guides a used-car buyer through a visual inspection 
 | AI | Gemini |
 | Car data | NHTSA recalls and complaints |
 | Database | PostgreSQL |
-| Planned hosting | AWS Amplify, EC2, CloudFront, RDS, S3 |
+| Hosting | AWS Amplify, EC2, CloudFront, RDS, S3 |
+| Logs and secrets | AWS CloudWatch, Secrets Manager |
 
 ## Progress
 - [x] Skeleton
@@ -28,7 +31,7 @@ A mobile-first web app that guides a used-car buyer through a visual inspection 
 - [x] Saved inspections
 - [x] Recalls and complaints
 - [x] UI polish
-- [ ] AWS deployment
+- [x] AWS deployment
 
 ## Run locally
 You need Node.js, Python, Git, Docker Desktop and a Gemini API key. These commands are for Windows PowerShell, starting in the project folder.

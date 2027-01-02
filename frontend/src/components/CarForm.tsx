@@ -167,7 +167,9 @@ export function CarForm({ car, onSave, onCancel }: Props) {
 
   return (
     <div className="mx-auto w-full max-w-md px-4 pb-8 lg:max-w-5xl lg:px-8">
-      <p className="border-b border-line py-4 text-lg font-bold">LAVORA</p>
+      <div className="border-b border-line py-4">
+        <img src="/logo.svg" alt="LAVORA" width={167} height={40} />
+      </div>
       <div className="space-y-8 pt-6 lg:grid lg:grid-cols-2 lg:gap-x-16 lg:space-y-0 lg:pt-12">
         <div className="space-y-6">
           <div className="space-y-2">
